@@ -1,0 +1,23 @@
+packages/hono/src/index.ts
+  s_3a93d42c1d64e6::t_476c29e7aad9d7 2
+packages/hono/src/factory.test.ts
+  s_3a93d42c1d64e6::t_58e9416c26b8f2 11,323-330,335
+packages/hono/README.md
+  s_3a93d42c1d64e6::t_476c29e7aad9d7 98-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "689bb04112b0a01dbd5e908cbaa446c1cc0be4b0",
+  "prompts": {},
+  "sessions": {
+    "s_3a93d42c1d64e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18951-5ecf-77d0-af63-7d6ff812ae26",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
