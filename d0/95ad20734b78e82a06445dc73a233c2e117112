@@ -1,0 +1,20 @@
+Tests/KamaalAuthUITests/ScreenSnapshotAssertion.swift
+  s_ce497151ca4706::t_2ff628cbf0add6 80,142,150-152,156,170-179
+  s_ce497151ca4706::t_d3a589219273dc 180-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d095ad20734b78e82a06445dc73a233c2e117112",
+  "prompts": {},
+  "sessions": {
+    "s_ce497151ca4706": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1cc9a-632d-7d02-ad25-364f2fb092ff",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
