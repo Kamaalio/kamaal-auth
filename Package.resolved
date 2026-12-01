@@ -1,5 +1,5 @@
 {
-  "originHash" : "89e56fab39dea6c3d17677a6377d9a890d48ca1b5c6e5417c0a5cbc4229c32b2",
+  "originHash" : "bef22910e352afa320a95d346ec3bc7b8b0feabb97b81ed4adbc21bba3047ace",
   "pins" : [
     {
       "identity" : "confettiswiftui",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Kamaalio/KamaalSwift",
       "state" : {
-        "revision" : "9f2a154b06c05021b490c4262f7d0937bb94dee3",
-        "version" : "3.5.0"
+        "revision" : "e06da9837460602c897f4c926617ee4c2fdb8425",
+        "version" : "4.0.0"
       }
     },
     {
