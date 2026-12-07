@@ -73,6 +73,12 @@ export const EmailPasswordSignInSchema = z
     },
   });
 
+export const VerificationRequiredResponseSchema = z.object({ status: z.literal('verification_required') }).meta({
+  $id: 'VerificationRequiredResponse',
+  description: 'Signup accepted pending email verification',
+  example: { status: 'verification_required' },
+});
+
 export const SignOutResponseSchema = z.object({}).meta({
   $id: 'SignOutResponse',
   title: 'Sign Out Response',

@@ -37,5 +37,28 @@ struct AuthSignInScreenSnapshotTests {
         await assertScreenSnapshot(testName: #function) { Text("Signed in").kamaalAuth(auth) }
     }
 
+    @Test
+    func `Renders the email verification screen`() async throws {
+        let configuration = KamaalAuthConfiguration(appName: "App", allowsResendingVerificationEmail: true)
+        let auth = KamaalAuth(
+            client: PreviewKamaalAuthClient(outcome: .verificationRequired),
+            configuration: configuration,
+            cachedSessionStore: CachedUserSessionStoreSpy())
+        let model = AuthSignInScreenModel(configuration: configuration)
+        model.mode = .signUp
+        model.name = "Jane Doe"
+        model.email = "jane@example.com"
+        model.verifyEmail = model.email
+        model.password = "Password123!"
+        model.verifyPassword = model.password
+
+        await model.submit(using: auth)
+        try #require(model.pendingEmail == model.email)
+
+        await assertScreenSnapshot(testName: #function) {
+            NavigationStack { AuthSignInScreen(model: model) }.environment(auth)
+        }
+    }
+
     private var configuration: KamaalAuthConfiguration { .init(appName: "App") }
 }

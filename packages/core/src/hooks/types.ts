@@ -84,6 +84,10 @@ export interface AuthenticatedResult<TUser extends AuthUser> {
   credentials: AuthCredentials;
 }
 
+export interface VerificationRequiredResult {
+  status: 'verification_required';
+}
+
 export interface SessionLookupResult<TUser extends AuthUser> {
   user: TUser;
   session: AuthSession;
@@ -117,7 +121,10 @@ export interface AuthHooks<
   TSignInInput extends EmailPasswordSignInInput = EmailPasswordSignInInput,
   TLocals = unknown,
 > {
-  signUp(c: AuthHookContext<TLocals>, input: TSignUpInput): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
+  signUp(
+    c: AuthHookContext<TLocals>,
+    input: TSignUpInput,
+  ): Promise<AuthHookResult<AuthenticatedResult<TUser> | VerificationRequiredResult>>;
 
   signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
 

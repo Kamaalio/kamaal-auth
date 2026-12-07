@@ -19,6 +19,8 @@ final class AuthSignInScreenModel {
     private(set) var fieldErrors: [AuthValidationField: String] = [:]
     private(set) var isSubmitting = false
     private(set) var toast: Toast?
+    private(set) var pendingEmail: String?
+    private(set) var resendMessage: String?
     private let configuration: KamaalAuthConfiguration
     @ObservationIgnored private var toastDismissalTask: Task<Void, Never>?
 
@@ -44,11 +46,56 @@ final class AuthSignInScreenModel {
         }
         isSubmitting = true
         defer { isSubmitting = false }
-        let result: Result<Void, KamaalAuthOperationError> =
-            switch mode {
-            case .login: await auth.signIn(email: email, password: password)
-            case .signUp: await auth.signUp(name: name, email: email, password: password)
+        switch mode {
+        case .login:
+            let result = await auth.signIn(email: email, password: password)
+            if case .failure(.emailNotVerified) = result {
+                showVerification()
+            } else {
+                apply(result)
             }
+        case .signUp:
+            let result = await auth.signUpOutcome(name: name, email: email, password: password)
+            if case .success(.verificationRequired) = result {
+                showVerification()
+            } else {
+                apply(result.map { _ in () })
+            }
+        }
+    }
+
+    func resendLink(using auth: KamaalAuth) async {
+        guard let pendingEmail, !isSubmitting else { return }
+        isSubmitting = true
+        resendMessage = nil
+        defer { isSubmitting = false }
+
+        resendMessage =
+            switch await auth.resendVerificationEmail(pendingEmail) {
+            case .success:
+                String(localized: "If your account still needs verification, look for a new link.", bundle: .module)
+            case .failure(.rateLimited):
+                String(localized: "Please wait before requesting another link.", bundle: .module)
+            case .failure(.unavailable):
+                String(localized: "Couldn't request a verification link. Try again.", bundle: .module)
+            }
+    }
+
+    func returnToSignIn() {
+        pendingEmail = nil
+        resendMessage = nil
+        mode = .login
+    }
+
+    private func showVerification() {
+        pendingEmail = email
+        password = ""
+        verifyPassword = ""
+        fieldErrors = [:]
+        dismissToast()
+    }
+
+    private func apply(_ result: Result<Void, KamaalAuthOperationError>) {
         switch result {
         case .failure(let error):
             if case .validation(let issues) = error { applyFieldErrors(from: issues) }

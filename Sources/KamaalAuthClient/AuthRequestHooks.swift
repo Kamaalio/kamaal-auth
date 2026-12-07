@@ -56,6 +56,11 @@ public struct AuthRequestFailure: Sendable {
     }
 }
 
+public enum SignUpRequestSuccess: Sendable {
+    case authenticated(AuthCredentialHeaders)
+    case verificationRequired
+}
+
 public enum AuthRequestOutcome<Value: Sendable>: Sendable {
     case success(Value)
     case failure(AuthRequestFailure)
@@ -72,6 +77,10 @@ public enum AuthRequestOutcome<Value: Sendable>: Sendable {
 public protocol AuthRequestHooks: Sendable {
     func signUp(_ payload: SignUpPayload) async -> AuthRequestOutcome<AuthCredentialHeaders>
 
+    func signUpOutcome(_ payload: SignUpPayload) async -> AuthRequestOutcome<SignUpRequestSuccess>
+
+    func resendVerificationEmail(_ email: String) async -> AuthRequestOutcome<Void>
+
     func signIn(_ payload: SignInPayload) async -> AuthRequestOutcome<AuthCredentialHeaders>
 
     func signOut() async -> AuthRequestOutcome<Void>
@@ -81,4 +90,17 @@ public protocol AuthRequestHooks: Sendable {
 
     /// Mints a fresh JWT. Must authorize with the session token, not the JWT this call replaces, or it will recurse.
     func issueToken() async -> AuthRequestOutcome<AuthCredentialHeaders>
+}
+
+extension AuthRequestHooks {
+    public func signUpOutcome(_ payload: SignUpPayload) async -> AuthRequestOutcome<SignUpRequestSuccess> {
+        switch await signUp(payload) {
+        case .success(let headers): .success(.authenticated(headers))
+        case .failure(let failure): .failure(failure)
+        }
+    }
+
+    public func resendVerificationEmail(_ email: String) async -> AuthRequestOutcome<Void> {
+        .failure(AuthRequestFailure(status: 501))
+    }
 }

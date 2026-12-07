@@ -9,6 +9,7 @@ import KamaalAuthCore
 /// What a ``PreviewKamaalAuthClient`` should pretend happened.
 public enum PreviewAuthOutcome: Sendable {
     case success
+    case verificationRequired
     case invalidCredentials
     case emailAlreadyInUse
     case sessionUnavailable
@@ -64,6 +65,7 @@ public struct PreviewKamaalAuthClient: KamaalAuthClient {
     public func signIn(with payload: SignInPayload) async -> Result<Void, SignInErrors> {
         switch outcome {
         case .success: .success(())
+        case .verificationRequired: .failure(.emailNotVerified)
         case .invalidCredentials, .emailAlreadyInUse: .failure(.badRequest(validations: []))
         case .validation(let issues): .failure(.badRequest(validations: issues))
         case .sessionUnavailable: .failure(.sessionUnavailable)
@@ -74,12 +76,18 @@ public struct PreviewKamaalAuthClient: KamaalAuthClient {
     public func signUp(with payload: SignUpPayload) async -> Result<Void, SignUpErrors> {
         switch outcome {
         case .success: .success(())
+        case .verificationRequired: .failure(.verificationRequired)
         case .emailAlreadyInUse: .failure(.conflict)
         case .invalidCredentials: .failure(.badRequest(validations: []))
         case .validation(let issues): .failure(.badRequest(validations: issues))
         case .sessionUnavailable: .failure(.sessionUnavailable)
         case .serverUnavailable: .failure(.unknown(status: 503, payload: nil, cause: nil))
         }
+    }
+
+    public func resendVerificationEmail(_ email: String) async -> Result<Void, ResendVerificationError> {
+        if case .verificationRequired = outcome { return .success(()) }
+        return .failure(.unavailable)
     }
 
     public func signOut() async -> Result<Void, SignOutErrors> {

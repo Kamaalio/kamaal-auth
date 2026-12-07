@@ -71,6 +71,20 @@ describe('sign up', () => {
     expect(body.token).toBeTypeOf('string');
   });
 
+  it('accepts pending signup without credentials or a session cookie', async () => {
+    const harness = await createHarness(auth => ({
+      hooks: { ...auth.hooks, signUp: async () => ({ ok: true, value: { status: 'verification_required' } }) },
+      config: auth.config,
+    }));
+
+    const response = await signUp(harness);
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ status: 'verification_required' });
+    expect(parseCredentialHeaders(response.headers)).toBeNull();
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
   it('emits the full credential header contract', async () => {
     const harness = await createHarness();
 
@@ -131,6 +145,25 @@ describe('sign in', () => {
 
     expect(response.status).toBe(200);
     expect(parseCredentialHeaders(response.headers)).not.toBeNull();
+  });
+
+  it('maps a pending account onto 403', async () => {
+    const harness = await createHarness(auth => ({
+      hooks: {
+        ...auth.hooks,
+        signIn: async () => ({ ok: false, error: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email' } }),
+      },
+      config: auth.config,
+    }));
+
+    const response = await harness.request(
+      '/sign-in/email',
+      jsonInit({ email: SIGN_UP_BODY.email, password: SIGN_UP_BODY.password }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(parseCredentialHeaders(response.headers)).toBeNull();
   });
 
   it('maps bad credentials onto 401', async () => {

@@ -3,6 +3,7 @@ import { StandardOpenAPIHono, allOf, objectSchema, type SchemaOrReference } from
 import {
   AUTH_ROUTE_PATHS,
   type AuthConfig,
+  STATUS_CODES,
   type AuthHookContext,
   type AuthHooks,
   type AuthLogger,
@@ -218,7 +219,7 @@ export function createAuthModule<
     const input = c.req.valid('json');
     const payload = unwrap(await engine.signUp(hookCtx, input));
 
-    return jsonResponse(c, payload);
+    return payload.status === STATUS_CODES.ACCEPTED ? c.json(payload.body, payload.status) : jsonResponse(c, payload);
   });
 
   router.openapi(routes.signIn, async c => {

@@ -9,6 +9,11 @@ import KamaalLogger
 
 private let logger = KamaalLogger(from: KamaalAuthClientImpl.self)
 
+public enum SignUpOutcome: Equatable, Sendable {
+    case authenticated
+    case verificationRequired
+}
+
 public protocol KamaalAuthClient: Sendable {
     /// Whether stored credentials exist and their session has not expired.
     var hasValidCredentials: Bool { get }
@@ -23,6 +28,21 @@ public protocol KamaalAuthClient: Sendable {
     func signIn(with payload: SignInPayload) async -> Result<Void, SignInErrors>
     func signUp(with payload: SignUpPayload) async -> Result<Void, SignUpErrors>
     func signOut() async -> Result<Void, SignOutErrors>
+    func resendVerificationEmail(_ email: String) async -> Result<Void, ResendVerificationError>
+}
+
+extension KamaalAuthClient {
+    public func signUpOutcome(with payload: SignUpPayload) async -> Result<SignUpOutcome, SignUpErrors> {
+        switch await signUp(with: payload) {
+        case .success: .success(.authenticated)
+        case .failure(.verificationRequired): .success(.verificationRequired)
+        case .failure(let failure): .failure(failure)
+        }
+    }
+
+    public func resendVerificationEmail(_ email: String) async -> Result<Void, ResendVerificationError> {
+        .failure(.unavailable)
+    }
 }
 
 public struct KamaalAuthClientImpl: KamaalAuthClient {
@@ -94,6 +114,8 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
             return .success(())
         case .failure(let failure):
             switch failure.status {
+            case 403 where failure.code == AuthErrorCode.emailNotVerified.rawValue:
+                return .failure(.emailNotVerified)
             case 400: return .failure(.badRequest(validations: failure.validations))
             case 401 where failure.code == AuthErrorCode.invalidEmailOrPassword.rawValue:
                 return .failure(.badRequest(validations: []))
@@ -108,8 +130,10 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
     }
 
     public func signUp(with payload: SignUpPayload) async -> Result<Void, SignUpErrors> {
-        switch await hooks.signUp(payload) {
-        case .success(let headers):
+        switch await hooks.signUpOutcome(payload) {
+        case .success(.verificationRequired):
+            return .failure(.verificationRequired)
+        case .success(.authenticated(let headers)):
             do {
                 try tokens.persist(headers)
             } catch {
@@ -129,6 +153,13 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
             default:
                 return .failure(.unknown(status: failure.status, payload: failure.code, cause: failure.cause))
             }
+        }
+    }
+
+    public func resendVerificationEmail(_ email: String) async -> Result<Void, ResendVerificationError> {
+        switch await hooks.resendVerificationEmail(email) {
+        case .success: .success(())
+        case .failure(let failure): .failure(failure.status == 429 ? .rateLimited : .unavailable)
         }
     }
 

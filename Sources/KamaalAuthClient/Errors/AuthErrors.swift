@@ -33,6 +33,7 @@ public enum SignInErrors: LocalizedError, Equatable, Sendable {
     /// Either the payload failed validation or the credentials were rejected. `validations` is empty in the latter
     /// case, which is what lets the UI show a generic "wrong email or password" rather than a per-field error.
     case badRequest(validations: [AuthValidationIssue])
+    case emailNotVerified
     case sessionUnavailable
     case credentialsUnavailable(cause: any Error)
     case unknown(status: Int, payload: String?, cause: (any Error)?)
@@ -40,6 +41,7 @@ public enum SignInErrors: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .badRequest: String(localized: "Please check the details you entered and try again.")
+        case .emailNotVerified: String(localized: "Verify your email address before signing in.")
         case .sessionUnavailable: String(localized: "Signing in succeeded but the session could not be started.")
         case .credentialsUnavailable: String(localized: "Your sign-in details could not be saved.")
         case .unknown: String(localized: "Signing in failed. Please try again.")
@@ -49,6 +51,7 @@ public enum SignInErrors: LocalizedError, Equatable, Sendable {
     public static func == (lhs: SignInErrors, rhs: SignInErrors) -> Bool {
         switch (lhs, rhs) {
         case (.badRequest(let lhsValidations), .badRequest(let rhsValidations)): lhsValidations == rhsValidations
+        case (.emailNotVerified, .emailNotVerified): true
         case (.sessionUnavailable, .sessionUnavailable): true
         case (.credentialsUnavailable, .credentialsUnavailable): true
         case (.unknown(let lhsStatus, _, _), .unknown(let rhsStatus, _, _)): lhsStatus == rhsStatus
@@ -60,6 +63,7 @@ public enum SignInErrors: LocalizedError, Equatable, Sendable {
 public enum SignUpErrors: LocalizedError, Equatable, Sendable {
     case badRequest(validations: [AuthValidationIssue])
     case conflict
+    case verificationRequired
     case sessionUnavailable
     case credentialsUnavailable(cause: any Error)
     case unknown(status: Int, payload: String?, cause: (any Error)?)
@@ -68,6 +72,7 @@ public enum SignUpErrors: LocalizedError, Equatable, Sendable {
         switch self {
         case .badRequest: String(localized: "Please check the details you entered and try again.")
         case .conflict: String(localized: "An account with that email address already exists.")
+        case .verificationRequired: String(localized: "Verify your email address before signing in.")
         case .sessionUnavailable: String(localized: "The account was created but the session could not be started.")
         case .credentialsUnavailable: String(localized: "Your sign-in details could not be saved.")
         case .unknown: String(localized: "Creating your account failed. Please try again.")
@@ -78,6 +83,7 @@ public enum SignUpErrors: LocalizedError, Equatable, Sendable {
         switch (lhs, rhs) {
         case (.badRequest(let lhsValidations), .badRequest(let rhsValidations)): lhsValidations == rhsValidations
         case (.conflict, .conflict): true
+        case (.verificationRequired, .verificationRequired): true
         case (.sessionUnavailable, .sessionUnavailable): true
         case (.credentialsUnavailable, .credentialsUnavailable): true
         case (.unknown(let lhsStatus, _, _), .unknown(let rhsStatus, _, _)): lhsStatus == rhsStatus
@@ -100,7 +106,13 @@ public enum SignOutErrors: LocalizedError, Equatable, Sendable {
     }
 }
 
+public enum ResendVerificationError: Error, Equatable, Sendable {
+    case rateLimited
+    case unavailable
+}
+
 enum AuthErrorCode: String {
+    case emailNotVerified = "EMAIL_NOT_VERIFIED"
     case invalidEmailOrPassword = "INVALID_EMAIL_OR_PASSWORD"
     case userAlreadyExists = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
     case sessionNotFound = "SESSION_NOT_FOUND"

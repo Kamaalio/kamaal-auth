@@ -41,6 +41,7 @@ export {
   type SessionLookupResult,
   type SignOutResult,
   type VerificationKeys,
+  type VerificationRequiredResult,
 } from './hooks/types.js';
 
 export {
@@ -69,6 +70,7 @@ export {
   EmailPasswordSignInSchema,
   EmailPasswordSignUpSchema,
   SignOutResponseSchema,
+  VerificationRequiredResponseSchema,
   type EmailPasswordSignIn,
   type EmailPasswordSignUp,
   type SignOutResponse,
