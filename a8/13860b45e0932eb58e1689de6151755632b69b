@@ -1,0 +1,59 @@
+Sources/KamaalAuthClient/AuthRequestHooks.swift
+  s_d9e29635a18db3::t_4b67d4d655ee3c 59-63,80-83,94-106
+Sources/KamaalAuthClient/Errors/AuthErrors.swift
+  s_d9e29635a18db3::t_6fdab706e15309 36,44,54,66,75,86,109-113,115
+Sources/KamaalAuthClient/KamaalAuthClient.swift
+  s_d9e29635a18db3::t_ff2b56eef388e1 12-16,31-45,117-118,133-136,159-165
+Sources/KamaalAuthClient/Preview/PreviewKamaalAuthClient.swift
+  s_d9e29635a18db3::t_6ea43a25cb066d 12,68,79,88-92
+Sources/KamaalAuthUI/KamaalAuth.swift
+  s_d9e29635a18db3::t_e8126f859607b8 117,134-143,146,151-155,159-162
+Sources/KamaalAuthUI/KamaalAuthConfiguration.swift
+  s_d9e29635a18db3::t_b24624dce81402 24,39-40,49
+Sources/KamaalAuthUI/Localizable.xcstrings
+  s_d9e29635a18db3::t_c7d3cca6eb3a18 15-23,39-41,54-56,69-74,90-92
+Sources/KamaalAuthUI/Models/KamaalAuthOperationError.swift
+  s_d9e29635a18db3::t_48fc035471b4d4 7,21
+Sources/KamaalAuthUI/Views/AuthSignInScreenModel.swift
+  s_d9e29635a18db3::t_5713386bf9e607 22-23,49-80,82-98
+Sources/KamaalAuthUI/Views/Screens/AuthSignInScreen.swift
+  s_d9e29635a18db3::t_d520951771992a 21-28,110-139
+Tests/KamaalAuthUITests/AuthSignInScreenModelTests.swift
+  s_d9e29635a18db3::t_590e8b88737f37 95-118
+Tests/KamaalAuthUITests/AuthSignInScreenSnapshotTests.swift
+  s_d9e29635a18db3::t_8d8e1eaf942112 40-62
+packages/core/src/constants.ts
+  s_d9e29635a18db3::t_990f2512b7d041 6,12,14
+packages/core/src/engine.ts
+  s_d9e29635a18db3::t_e9aded86e2c1ff 45,109,251-278
+packages/core/src/errors/index.ts
+  s_d9e29635a18db3::t_5b860e39e30c41 16-18
+packages/core/src/hooks/types.ts
+  s_d9e29635a18db3::t_309bef24c0f637 87-90,124-127
+packages/core/src/index.ts
+  s_d9e29635a18db3::t_a081fab34b191a 44,73
+packages/core/src/schemas/payloads.ts
+  s_d9e29635a18db3::t_9a406c3f2f58ce 76-81
+packages/hono/src/factory.test.ts
+  s_d9e29635a18db3::t_f6b4dd040a5602 74-87,148-166
+packages/hono/src/factory.ts
+  s_d9e29635a18db3::t_8f8708ab99acef 6,222
+packages/hono/src/routes.ts
+  s_d9e29635a18db3::t_935331d21470f3 12,66-77,112-115,129-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a813860b45e0932eb58e1689de6151755632b69b",
+  "prompts": {},
+  "sessions": {
+    "s_d9e29635a18db3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24fb4-7c9e-72e0-90b6-ecc8eefd03ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
