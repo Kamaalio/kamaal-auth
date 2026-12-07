@@ -92,6 +92,30 @@ struct AuthSignInScreenModelTests {
         #expect(model.toast?.message == "Please correct the highlighted fields.")
     }
 
+    @Test
+    func `Keeps signup pending and supports resending before returning to login`() async {
+        let model = makeValidSignUpModel()
+        let auth = KamaalAuth(
+            client: PreviewKamaalAuthClient(outcome: .verificationRequired),
+            configuration: .init(appName: "Test", allowsResendingVerificationEmail: true),
+            cachedSessionStore: CachedUserSessionStoreSpy())
+
+        await model.submit(using: auth)
+
+        #expect(!auth.isLoggedIn)
+        #expect(model.pendingEmail == "jane@example.com")
+        #expect(model.password.isEmpty)
+        #expect(model.verifyPassword.isEmpty)
+
+        await model.resendLink(using: auth)
+        #expect(model.resendMessage == "If your account still needs verification, look for a new link.")
+
+        model.returnToSignIn()
+        #expect(model.mode == .login)
+        #expect(model.pendingEmail == nil)
+        #expect(model.email == "jane@example.com")
+    }
+
     private func makeValidSignUpModel() -> AuthSignInScreenModel {
         let model = AuthSignInScreenModel(configuration: .init(appName: "Test"))
         model.mode = .signUp

@@ -18,6 +18,14 @@ struct AuthSignInScreen: View {
     }
 
     var body: some View {
+        if let email = model.pendingEmail {
+            verificationPrompt(email: email)
+        } else {
+            form
+        }
+    }
+
+    private var form: some View {
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 24) {
@@ -98,6 +106,36 @@ struct AuthSignInScreen: View {
             }
         }
         .authToast(model.toast, dismiss: model.dismissToast)
+    }
+
+    private func verificationPrompt(email: String) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "envelope").font(.largeTitle).accessibilityHidden(true)
+                Text("Check your email", bundle: .module).font(.title2).accessibilityAddTraits(.isHeader)
+                Text("Open the verification link for \(email), then return here to sign in.", bundle: .module)
+                if auth.configuration.allowsResendingVerificationEmail {
+                    Button {
+                        Task { await model.resendLink(using: auth) }
+                    } label: {
+                        Text("Resend link", bundle: .module)
+                    }
+                }
+                if let message = model.resendMessage {
+                    Text(message).foregroundStyle(.secondary)
+                }
+                Button {
+                    model.returnToSignIn()
+                } label: {
+                    Text("Back to sign in", bundle: .module)
+                }
+            }
+            .disabled(model.isSubmitting)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 420)
+            .padding(32)
+            .frame(maxWidth: .infinity)
+        }
     }
 
     private var firstField: AuthValidationField {

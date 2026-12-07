@@ -9,6 +9,7 @@ import {
   STATUS_CODES,
   SignOutResponseSchema,
   TokenHeaders,
+  VerificationRequiredResponseSchema,
 } from '@kamaalio/kamaal-auth-core';
 
 export interface RouteBuilderOptions<
@@ -62,6 +63,18 @@ export function buildAuthRoutes<
         description: 'Authentication provider or token issuance failed',
         content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
       },
+      [STATUS_CODES.ACCEPTED]: {
+        description: 'Email verification required before signing in',
+        content: { [MIME_TYPES.JSON]: { schema: VerificationRequiredResponseSchema } },
+      },
+      [STATUS_CODES.SERVICE_UNAVAILABLE]: {
+        description: 'Signup temporarily unavailable',
+        content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
+      },
+      [STATUS_CODES.TOO_MANY_REQUESTS]: {
+        description: 'Too many authentication requests',
+        content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
+      },
       [STATUS_CODES.CREATED]: {
         description: 'Account created successfully',
         content: { [MIME_TYPES.JSON]: { schema: options.authResponseSchema } },
@@ -96,6 +109,10 @@ export function buildAuthRoutes<
         description: 'Authentication provider or token issuance failed',
         content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
       },
+      [STATUS_CODES.TOO_MANY_REQUESTS]: {
+        description: 'Too many authentication requests',
+        content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
+      },
       [STATUS_CODES.OK]: {
         description: 'Sign in successful',
         content: { [MIME_TYPES.JSON]: { schema: options.authResponseSchema } },
@@ -107,6 +124,10 @@ export function buildAuthRoutes<
       },
       [STATUS_CODES.UNAUTHORIZED]: {
         description: 'Authentication failed',
+        content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
+      },
+      [STATUS_CODES.FORBIDDEN]: {
+        description: 'Email verification required before signing in',
         content: { [MIME_TYPES.JSON]: { schema: errorSchema } },
       },
     },

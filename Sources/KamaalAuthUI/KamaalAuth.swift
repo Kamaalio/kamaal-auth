@@ -114,6 +114,7 @@ public final class KamaalAuth {
         case .failure(.badRequest(let validations)):
             guard !validations.isEmpty else { return .failure(.invalidCredentials) }
             return .failure(.validation(mapValidationIssues(validations)))
+        case .failure(.emailNotVerified): return .failure(.emailNotVerified)
         case .failure(.sessionUnavailable): return .failure(.sessionUnavailable)
         case .failure(.credentialsUnavailable(let cause)):
             return handleCredentialsUnavailable(operation: "Sign in", cause: cause)
@@ -130,17 +131,33 @@ public final class KamaalAuth {
     ///   let result = await auth.signUp(name: "Jane Doe", email: "jane@example.com", password: "Password123!")
     ///   ```
     public func signUp(name: String, email: String, password: String) async -> Result<Void, KamaalAuthOperationError> {
+        switch await signUpOutcome(name: name, email: email, password: password) {
+        case .success(.authenticated): .success(())
+        case .success(.verificationRequired): .failure(.emailNotVerified)
+        case .failure(let failure): .failure(failure)
+        }
+    }
+
+    public func signUpOutcome(
+        name: String, email: String, password: String
+    ) async -> Result<SignUpOutcome, KamaalAuthOperationError> {
         let validationIssues = KamaalAuthValidator.signUpIssues(name: name, email: email, password: password)
         guard validationIssues.isEmpty else { return .failure(.validation(validationIssues)) }
-        switch await client.signUp(with: SignUpPayload(email: email, password: password, name: name)) {
+        switch await client.signUpOutcome(with: SignUpPayload(email: email, password: password, name: name)) {
         case .failure(.badRequest(let validations)): return .failure(.validation(mapValidationIssues(validations)))
         case .failure(.conflict): return .failure(.emailAlreadyInUse)
         case .failure(.sessionUnavailable): return .failure(.sessionUnavailable)
         case .failure(.credentialsUnavailable(let cause)):
-            return handleCredentialsUnavailable(operation: "Account creation", cause: cause)
-        case .failure(.unknown): return handleUnknownAuthError(operation: "Account creation")
-        case .success: return await completeAuthSuccess(operation: "Account creation")
+            return handleCredentialsUnavailable(operation: "Account creation", cause: cause).map { .authenticated }
+        case .failure(.unknown): return handleUnknownAuthError(operation: "Account creation").map { .authenticated }
+        case .failure(.verificationRequired), .success(.verificationRequired): return .success(.verificationRequired)
+        case .success(.authenticated):
+            return await completeAuthSuccess(operation: "Account creation").map { .authenticated }
         }
+    }
+
+    func resendVerificationEmail(_ email: String) async -> Result<Void, ResendVerificationError> {
+        await client.resendVerificationEmail(email)
     }
 
     /// Signs out on the server, then clears the local session so the auth gate presents sign in again.

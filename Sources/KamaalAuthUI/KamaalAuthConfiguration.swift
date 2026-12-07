@@ -21,6 +21,7 @@ public struct KamaalAuthConfiguration: Sendable {
     public let storageNamespace: String
     /// The delay before an authentication error toast is dismissed.
     public let toastDismissalDelay: Duration
+    public let allowsResendingVerificationEmail: Bool
 
     /// Creates configuration with defaults derived from `appName`.
     ///
@@ -35,7 +36,8 @@ public struct KamaalAuthConfiguration: Sendable {
         signUpSubtitle: String? = nil,
         symbolName: String = "person.crop.circle.badge.checkmark",
         storageNamespace: String? = nil,
-        toastDismissalDelay: Duration = .seconds(3)
+        toastDismissalDelay: Duration = .seconds(3),
+        allowsResendingVerificationEmail: Bool = false
     ) {
         self.appName = appName
         self.title = title ?? String(localized: "Welcome to \(appName)")
@@ -44,5 +46,6 @@ public struct KamaalAuthConfiguration: Sendable {
         self.symbolName = symbolName
         self.storageNamespace = storageNamespace ?? "\(Bundle.main.bundleIdentifier ?? appName).KamaalAuth"
         self.toastDismissalDelay = toastDismissalDelay
+        self.allowsResendingVerificationEmail = allowsResendingVerificationEmail
     }
 }

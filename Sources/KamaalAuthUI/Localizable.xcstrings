@@ -13,6 +13,15 @@
     "Authentication mode" : {
 
     },
+    "Back to sign in" : {
+
+    },
+    "Check your email" : {
+
+    },
+    "Couldn't request a verification link. Try again." : {
+
+    },
     "Create an account to get started." : {
 
     },
@@ -28,6 +37,9 @@
     "Error: %arg" : {
 
     },
+    "If your account still needs verification, look for a new link." : {
+
+    },
     "Jane Doe" : {
 
     },
@@ -40,6 +52,9 @@
     "Name must not have leading or trailing spaces." : {
 
     },
+    "Open the verification link for %arg, then return here to sign in." : {
+
+    },
     "Password must contain at least 8 characters." : {
 
     },
@@ -50,6 +65,12 @@
 
     },
     "Please correct the highlighted fields." : {
+
+    },
+    "Please wait before requesting another link." : {
+
+    },
+    "Resend link" : {
 
     },
     "Sign Up" : {
@@ -65,6 +86,9 @@
 
     },
     "Try Again" : {
+
+    },
+    "Verify your email address before signing in." : {
 
     },
     "Welcome to %arg" : {

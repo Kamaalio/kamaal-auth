@@ -42,6 +42,7 @@ type AuthResponseBody = { token: string; user: AuthSessionResponse['user'] };
 type OkPayload = AuthResponsePayload<typeof STATUS_CODES.OK, AuthResponseBody>;
 
 type CreatedPayload = AuthResponsePayload<typeof STATUS_CODES.CREATED, AuthResponseBody>;
+type PendingSignUpPayload = AuthResponsePayload<typeof STATUS_CODES.ACCEPTED, { status: 'verification_required' }>;
 
 export interface SessionExtras<
   TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>> = StandardSchemaV1<
@@ -105,7 +106,7 @@ export interface AuthEngine<
 
   /** Resolves the caller's session and folds in `sessionExtras`. */
   resolveSession(c: AuthHookContext<TLocals>): Promise<AuthOutcome<AuthSessionResponse>>;
-  signUp(c: AuthHookContext<TLocals>, input: TSignUpInput): Promise<AuthOutcome<CreatedPayload>>;
+  signUp(c: AuthHookContext<TLocals>, input: TSignUpInput): Promise<AuthOutcome<CreatedPayload | PendingSignUpPayload>>;
   signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthOutcome<OkPayload>>;
   signOut(
     c: AuthHookContext<TLocals>,
@@ -247,12 +248,34 @@ export function createAuthEngine<
     },
 
     async signUp(c, input) {
-      return authenticated(c, await hooks.signUp(c, input), {
-        status: STATUS_CODES.CREATED,
-        event: AUTH_EVENTS.signUpSucceeded,
-        message: 'Created account and signed in successfully.',
-        routePath: AUTH_ROUTE_PATHS.signUp,
-      });
+      const result = await hooks.signUp(c, input);
+      if (!result.ok) {
+        return { ok: false, error: hookError(result.error, config, c.requestId) };
+      }
+
+      if ('status' in result.value) {
+        c.logger.info(
+          {
+            event: AUTH_EVENTS.signUpSucceeded,
+            route: `${config.basePath}${AUTH_ROUTE_PATHS.signUp}`,
+            outcome: 'success',
+          },
+          'Accepted signup pending email verification.',
+        );
+
+        return { ok: true, value: { status: STATUS_CODES.ACCEPTED, body: result.value } };
+      }
+
+      return authenticated(
+        c,
+        { ok: true, value: result.value },
+        {
+          status: STATUS_CODES.CREATED,
+          event: AUTH_EVENTS.signUpSucceeded,
+          message: 'Created account and signed in successfully.',
+          routePath: AUTH_ROUTE_PATHS.signUp,
+        },
+      );
     },
 
     async signIn(c, input) {
