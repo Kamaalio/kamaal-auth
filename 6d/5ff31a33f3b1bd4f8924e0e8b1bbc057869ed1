@@ -1,0 +1,25 @@
+pnpm-workspace.yaml
+  s_627dc537781a20::t_e5175fc1d7e6bb 6,11
+packages/hono/package.json
+  s_627dc537781a20::t_e5175fc1d7e6bb 45
+packages/hono/README.md
+  s_627dc537781a20::t_e5175fc1d7e6bb 13-15
+pnpm-lock.yaml
+  s_627dc537781a20::t_a090697dec7ba3 180-181,195-196,284,296,407-408,410,1059-1061,1412,1415,1430,1432-1433,1769
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6d5ff31a33f3b1bd4f8924e0e8b1bbc057869ed1",
+  "prompts": {},
+  "sessions": {
+    "s_627dc537781a20": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2603c-f73b-7e12-8ccd-f596bae3e980",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
