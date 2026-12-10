@@ -3,12 +3,12 @@ packages:
 
 catalog:
   '@kamaal111/oxlint-plugin-anti-slop': '^0.0.5'
-  '@kamaalio/hono-standard-openapi': '^0.1.1'
+  '@kamaalio/hono-standard-openapi': '^0.2.3'
   '@oxlint/plugins': '^1.93.0'
   '@standard-schema/spec': '^1.1.0'
   '@types/node': '^26.6.6'
   'better-auth': '^1.7.20'
-  'hono': '^4.13.17'
+  'hono': '^5.0.0'
   'husky': '^9.1.7'
   'jose': '^6.2.17'
   'lint-staged': '^17.6.0'

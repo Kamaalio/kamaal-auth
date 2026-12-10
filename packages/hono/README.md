@@ -10,6 +10,8 @@ Your application supplies the hooks that call its auth library and database. Thi
 npm install @kamaalio/kamaal-auth-hono hono @kamaalio/hono-standard-openapi
 ```
 
+The adapter requires Hono 5 and `@kamaalio/hono-standard-openapi` 0.2.3 or later.
+
 Node.js 24 or newer is required. Zod is not required — install it only if you want it for your own schemas
 (`payloadSchemas`, `errorSchemas`, `sessionExtras`); any [Standard Schema](https://standardschema.dev) library works.
 
