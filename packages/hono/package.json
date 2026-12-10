@@ -41,8 +41,8 @@
     "zod": "catalog:"
   },
   "peerDependencies": {
-    "@kamaalio/hono-standard-openapi": ">=0.0.22",
-    "hono": "^4.13.13"
+    "@kamaalio/hono-standard-openapi": ">=0.2.3",
+    "hono": "^5.0.0"
   },
   "engines": {
     "node": ">=24"
