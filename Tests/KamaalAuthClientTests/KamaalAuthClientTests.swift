@@ -156,6 +156,36 @@ struct SessionTests {
         #expect(session.extras["preferred_currency"]?.stringValue == "EUR")
     }
 
+    @Test("Encodes the model's wire keys and omits absent optional fields")
+    func encodesSessionExtras() throws {
+        struct Preferences: Encodable {
+            let preferredCurrency: String
+            let flags: [String: Bool]
+            let limits: [Int]
+            let label: String?
+
+            enum CodingKeys: String, CodingKey {
+                case preferredCurrency = "preferred_currency"
+                case flags, limits, label
+            }
+        }
+
+        let model = Preferences(preferredCurrency: "EUR", flags: ["pricing": true], limits: [100], label: nil)
+        let extras = try AuthSession.encodeExtras(model)
+        #expect(
+            extras == [
+                "preferred_currency": .string("EUR"),
+                "flags": .object(["pricing": .bool(true)]),
+                "limits": .array([.number(100)]),
+            ])
+    }
+
+    @Test("Rejects non-object extras and propagates encoding failures")
+    func rejectsInvalidExtras() {
+        #expect(throws: DecodingError.self) { try AuthSession.encodeExtras(["EUR"]) }
+        #expect(throws: EncodingError.self) { try AuthSession.encodeExtras(["value": Double.nan]) }
+    }
+
     @Test("Decodes extras into an app-supplied type")
     func decodesExtrasIntoType() throws {
         struct Preferences: Decodable {
