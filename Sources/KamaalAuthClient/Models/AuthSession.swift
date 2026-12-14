@@ -39,12 +39,18 @@ public struct AuthSession: Hashable, Codable, Sendable, Expirable {
 
     /// Decodes the app-specific user fields into a type of the app's choosing.
     public func decodeExtras<T: Decodable>(as type: T.Type = T.self) throws -> T {
-        let data = try JSONEncoder().encode(extras)
-
-        return try JSONDecoder().decode(T.self, from: data)
+        try extras.decodeSessionExtras(as: type)
     }
 
     public func extra(_ key: String) -> AuthJSONValue? {
         extras[key]
+    }
+}
+
+extension Dictionary where Key == String, Value == AuthJSONValue {
+    package func decodeSessionExtras<T: Decodable>(as type: T.Type) throws -> T {
+        let data = try JSONEncoder().encode(self)
+
+        return try JSONDecoder().decode(type, from: data)
     }
 }

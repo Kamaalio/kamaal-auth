@@ -37,20 +37,17 @@ export interface AuthResponsePayload<S extends StatusCode = StatusCode, TBody ex
  */
 export type AuthOutcome<T> = { ok: true; value: T } | { ok: false; error: AuthError };
 
-type AuthResponseBody = { token: string; user: AuthSessionResponse['user'] };
+type AuthResponseBody<TExtras = Record<string, JsonValue>> = {
+  token: string;
+  user: AuthSessionResponse<TExtras>['user'];
+};
 
-type OkPayload = AuthResponsePayload<typeof STATUS_CODES.OK, AuthResponseBody>;
+type OkPayload<TExtras> = AuthResponsePayload<typeof STATUS_CODES.OK, AuthResponseBody<TExtras>>;
 
-type CreatedPayload = AuthResponsePayload<typeof STATUS_CODES.CREATED, AuthResponseBody>;
+type CreatedPayload<TExtras> = AuthResponsePayload<typeof STATUS_CODES.CREATED, AuthResponseBody<TExtras>>;
 type PendingSignUpPayload = AuthResponsePayload<typeof STATUS_CODES.ACCEPTED, { status: 'verification_required' }>;
 
-export interface SessionExtras<
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>> = StandardSchemaV1<
-    unknown,
-    Record<string, JsonValue>
-  >,
-  TLocals = unknown,
-> {
+export interface SessionExtras<TExtrasSchema extends SessionExtrasSchema = SessionExtrasSchema, TLocals = unknown> {
   /**
    * Folded into the user object of every session and auth response, and into the OpenAPI document.
    *
@@ -65,13 +62,20 @@ export interface SessionExtras<
   ) => Promise<StandardSchemaV1.InferOutput<TExtrasSchema>>;
 }
 
-export interface CreateAuthEngineOptions<
+export type SessionExtrasSchema = StandardSchemaV1<unknown, Record<string, JsonValue>>;
+
+/** A concrete schema must have a resolver before its fields can be promised to callers. */
+export type SessionExtrasOptions<TSchema extends SessionExtrasSchema, TLocals> = SessionExtrasSchema extends TSchema
+  ? { sessionExtras?: SessionExtras<TSchema, TLocals> }
+  : { sessionExtras: SessionExtras<TSchema, TLocals> };
+
+export type CreateAuthEngineOptions<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>>,
+  TExtrasSchema extends SessionExtrasSchema,
   TLocals,
-> {
+> = SessionExtrasOptions<TExtrasSchema, TLocals> & {
   hooks: AuthHooks<TUser, TSignUpInput, TSignInInput, TLocals>;
   config: AuthConfig;
   /**
@@ -82,8 +86,7 @@ export interface CreateAuthEngineOptions<
     signUp: StandardSchemaV1<unknown, TSignUpInput>;
     signIn: StandardSchemaV1<unknown, TSignInInput>;
   };
-  sessionExtras?: SessionExtras<TExtrasSchema, TLocals>;
-}
+};
 
 /**
  * Every auth operation, expressed against {@link AuthHookContext} and plain `Response` data.
@@ -96,6 +99,7 @@ export interface AuthEngine<
   TSignUpInput extends EmailPasswordSignUpInput = EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput = EmailPasswordSignInInput,
   TLocals = unknown,
+  TExtras = Record<string, JsonValue>,
 > {
   config: AuthConfig;
   schemas: AuthSchemas;
@@ -105,18 +109,21 @@ export interface AuthEngine<
   payloadSchemas: { signUp: StandardSchemaV1<unknown, TSignUpInput>; signIn: StandardSchemaV1<unknown, TSignInInput> };
 
   /** Resolves the caller's session and folds in `sessionExtras`. */
-  resolveSession(c: AuthHookContext<TLocals>): Promise<AuthOutcome<AuthSessionResponse>>;
-  signUp(c: AuthHookContext<TLocals>, input: TSignUpInput): Promise<AuthOutcome<CreatedPayload | PendingSignUpPayload>>;
-  signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthOutcome<OkPayload>>;
+  resolveSession(c: AuthHookContext<TLocals>): Promise<AuthOutcome<AuthSessionResponse<TExtras>>>;
+  signUp(
+    c: AuthHookContext<TLocals>,
+    input: TSignUpInput,
+  ): Promise<AuthOutcome<CreatedPayload<TExtras> | PendingSignUpPayload>>;
+  signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthOutcome<OkPayload<TExtras>>>;
   signOut(
     c: AuthHookContext<TLocals>,
   ): Promise<AuthOutcome<AuthResponsePayload<typeof STATUS_CODES.OK, SignOutResponse>>>;
   /** Renders an already-resolved session. Pure, because the adapter's middleware has done the work by then. */
   sessionResponse(
-    session: AuthSessionResponse,
+    session: AuthSessionResponse<TExtras>,
   ): AuthResponsePayload<
     typeof STATUS_CODES.OK,
-    { session: AuthSessionResponse['session']; user: AuthSessionResponse['user'] }
+    { session: AuthSessionResponse<TExtras>['session']; user: AuthSessionResponse<TExtras>['user'] }
   >;
   issueToken(
     c: AuthHookContext<TLocals>,
@@ -135,10 +142,7 @@ export function createAuthEngine<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>> = StandardSchemaV1<
-    unknown,
-    Record<string, JsonValue>
-  >,
+  TExtrasSchema extends SessionExtrasSchema = SessionExtrasSchema,
   TLocals = unknown,
 >(
   options: CreateAuthEngineOptions<TUser, TSignUpInput, TSignInInput, TExtrasSchema, TLocals> & {
@@ -147,22 +151,15 @@ export function createAuthEngine<
       signIn: StandardSchemaV1<unknown, TSignInInput>;
     };
   },
-): AuthEngine<TSignUpInput, TSignInInput, TLocals>;
+): AuthEngine<TSignUpInput, TSignInInput, TLocals, StandardSchemaV1.InferOutput<TExtrasSchema>>;
 export function createAuthEngine<
   TUser extends AuthUser,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>> = StandardSchemaV1<
-    unknown,
-    Record<string, JsonValue>
-  >,
+  TExtrasSchema extends SessionExtrasSchema = SessionExtrasSchema,
   TLocals = unknown,
 >(
   options: CreateAuthEngineOptions<TUser, EmailPasswordSignUpInput, EmailPasswordSignInInput, TExtrasSchema, TLocals>,
-): AuthEngine<EmailPasswordSignUpInput, EmailPasswordSignInInput, TLocals>;
-export function createAuthEngine<
-  TUser extends AuthUser,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>>,
-  TLocals,
->(
+): AuthEngine<EmailPasswordSignUpInput, EmailPasswordSignInInput, TLocals, StandardSchemaV1.InferOutput<TExtrasSchema>>;
+export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends SessionExtrasSchema, TLocals>(
   options: CreateAuthEngineOptions<TUser, EmailPasswordSignUpInput, EmailPasswordSignInInput, TExtrasSchema, TLocals>,
 ): AuthEngine<EmailPasswordSignUpInput, EmailPasswordSignInInput, TLocals> {
   const { hooks, config } = options;

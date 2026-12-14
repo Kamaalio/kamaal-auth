@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+
+import { z } from 'zod';
 
 import { AUTH_HEADER_NAMES, STATUS_CODES } from './constants.js';
 import { createAuthEngine, type AuthEngine, type AuthOutcome } from './engine.js';
@@ -56,6 +58,32 @@ describe('createAuthEngine', () => {
 
     return credentials;
   }
+
+  it('preserves the inferred extras through credentials and session responses', async () => {
+    const typed = createAuthEngine({
+      hooks: auth.hooks,
+      config: auth.config,
+      sessionExtras: {
+        schema: z.object({ enabled: z.boolean(), currency: z.string().optional() }),
+        resolve: async () => ({ enabled: true }),
+      },
+    });
+
+    const created = expectOk(await typed.signUp(contextOf(), SIGN_UP_INPUT));
+    if (created.status !== STATUS_CODES.CREATED) {
+      throw new Error('Expected an authenticated user');
+    }
+
+    expectTypeOf(created.body.user.enabled).toEqualTypeOf<boolean>();
+    const signedIn = expectOk(await typed.signIn(contextOf(), SIGN_UP_INPUT));
+    expectTypeOf(signedIn.body.user.currency).toEqualTypeOf<string | undefined>();
+    const session = expectOk(await typed.resolveSession(contextOf({ Authorization: 'Bearer ' + signedIn.body.token })));
+    expectTypeOf(session.user.enabled).toEqualTypeOf<boolean>();
+    const response = typed.sessionResponse(session);
+    expectTypeOf(response.body.user.enabled).toEqualTypeOf<boolean>();
+    expect(response.body.user.enabled).toBe(true);
+    expect(response.body.user.id).toBe(created.body.user.id);
+  });
 
   it('signs a user up and returns credentials on the shared header contract', async () => {
     const payload = expectOk(await engine.signUp(contextOf(), SIGN_UP_INPUT));

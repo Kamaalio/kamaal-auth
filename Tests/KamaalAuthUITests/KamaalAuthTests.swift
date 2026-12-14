@@ -29,6 +29,45 @@ struct KamaalAuthTests {
     }
 
     @Test
+    func `Live session extras are typed and never persisted to the same day cache`() async throws {
+        struct Preferences: Decodable {
+            let enabled: Bool
+            let currency: String?
+        }
+
+        let session = AuthSession(
+            id: "example",
+            name: "Jane",
+            email: "jane@example.com",
+            emailVerified: true,
+            createdAt: .now,
+            expiresAt: .distantFuture,
+            extras: ["enabled": .bool(true), "currency": .string("EUR")]
+        )
+        let cache = CachedUserSessionStoreSpy()
+        let auth = KamaalAuth(
+            client: PreviewKamaalAuthClient(hasValidCredentials: true, session: session),
+            configuration: configuration,
+            cachedSessionStore: cache
+        )
+        await yield(until: { !auth.initiallyValidatingToken })
+        let decoded = try auth.session?.decodeExtras(as: Preferences.self)
+        let preferences = try #require(decoded)
+        #expect(preferences.enabled)
+        #expect(preferences.currency == "EUR")
+        #expect(throws: DecodingError.self) {
+            _ = try auth.session?.decodeExtras(as: String.self)
+        }
+
+        let cached = try #require(cache.cachedSession)
+        let data = try JSONEncoder().encode(cached)
+        #expect(!String(decoding: data, as: UTF8.self).contains("enabled"))
+        let restored = try JSONDecoder().decode(CachedUserSession.self, from: data)
+        #expect(restored.session.name == session.name)
+        #expect(try restored.session.decodeExtras(as: Preferences.self) == nil)
+    }
+
+    @Test
     func `Uses a same day cached session`() async {
         let cached = UserSession(name: "Cached", email: "cached@example.com", expiresAt: .distantFuture)
         let cache = CachedUserSessionStoreSpy(cachedSession: CachedUserSession(session: cached, cachedAt: .now))

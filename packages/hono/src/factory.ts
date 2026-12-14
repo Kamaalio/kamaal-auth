@@ -18,7 +18,8 @@ import {
   type EmailPasswordSignInInput,
   type EmailPasswordSignUpInput,
   type JsonValue,
-  type SessionExtras,
+  type SessionExtrasOptions,
+  type SessionExtrasSchema,
   createAuthEngine,
   noopAuthLogger,
 } from '@kamaalio/kamaal-auth-core';
@@ -34,22 +35,26 @@ export type ComposedAuthSchemas = Omit<AuthSchemas, 'AuthResponseSchema' | 'Sess
   SessionResponseSchema: SchemaOrReference;
 };
 
-export interface AuthRouteDeps<TLocals = unknown, E extends AuthHonoEnv = AuthHonoEnv> {
+export interface AuthRouteDeps<
+  TLocals = unknown,
+  E extends AuthHonoEnv = AuthHonoEnv,
+  TExtras = Record<string, JsonValue>,
+> {
   schemas: ComposedAuthSchemas;
   requireSessionMiddleware: MiddlewareHandler<E>;
-  getSession: (c: Context<E>) => AuthSessionResponse;
+  getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
   config: AuthConfig;
 }
 
-export interface CreateAuthModuleOptions<
+export type CreateAuthModuleOptions<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>>,
+  TExtrasSchema extends SessionExtrasSchema,
   TLocals,
   E extends AuthHonoEnv,
-> {
+> = SessionExtrasOptions<TExtrasSchema, TLocals> & {
   hooks: AuthHooks<TUser, TSignUpInput, TSignInInput, TLocals>;
   config: AuthConfig;
   /**
@@ -71,15 +76,21 @@ export interface CreateAuthModuleOptions<
     signUp: StandardSchemaV1<unknown, TSignUpInput>;
     signIn: StandardSchemaV1<unknown, TSignInInput>;
   };
-  sessionExtras?: SessionExtras<TExtrasSchema, TLocals>;
   /** Mount app-owned routes on the same router, with the package's schemas and middleware handed back. */
-  extraRoutes?: (router: StandardOpenAPIHono<E>, deps: AuthRouteDeps<TLocals, E>) => void;
-}
+  extraRoutes?: (
+    router: StandardOpenAPIHono<E>,
+    deps: AuthRouteDeps<TLocals, E, StandardSchemaV1.InferOutput<TExtrasSchema>>,
+  ) => void;
+};
 
-export interface AuthModule<TLocals = unknown, E extends AuthHonoEnv = AuthHonoEnv> {
+export interface AuthModule<
+  TLocals = unknown,
+  E extends AuthHonoEnv = AuthHonoEnv,
+  TExtras = Record<string, JsonValue>,
+> {
   router: StandardOpenAPIHono<E>;
   requireSessionMiddleware: MiddlewareHandler<E>;
-  getSession: (c: Context<E>) => AuthSessionResponse;
+  getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
   schemas: ComposedAuthSchemas;
   config: AuthConfig;
@@ -96,34 +107,30 @@ export function createAuthModule<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>>,
+  TExtrasSchema extends SessionExtrasSchema,
   TLocals,
   E extends AuthHonoEnv = AuthHonoEnv,
 >(
   options: CreateAuthModuleOptions<TUser, TSignUpInput, TSignInInput, TExtrasSchema, TLocals, E> & {
     locals: (c: Context<E>) => TLocals;
   },
-): AuthModule<TLocals, E>;
+): AuthModule<TLocals, E, StandardSchemaV1.InferOutput<TExtrasSchema>>;
 export function createAuthModule<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>> = StandardSchemaV1<
-    unknown,
-    Record<string, JsonValue>
-  >,
+  TExtrasSchema extends SessionExtrasSchema = SessionExtrasSchema,
   E extends AuthHonoEnv = AuthHonoEnv,
 >(
   options: CreateAuthModuleOptions<TUser, TSignUpInput, TSignInInput, TExtrasSchema, unknown, E>,
-): AuthModule<unknown, E>;
+): AuthModule<unknown, E, StandardSchemaV1.InferOutput<TExtrasSchema>>;
 export function createAuthModule<
   TUser extends AuthUser,
   TSignUpInput extends EmailPasswordSignUpInput,
   TSignInInput extends EmailPasswordSignInInput,
-  TExtrasSchema extends StandardSchemaV1<unknown, Record<string, JsonValue>>,
   E extends AuthHonoEnv,
 >(
-  options: CreateAuthModuleOptions<TUser, TSignUpInput, TSignInInput, TExtrasSchema, unknown, E>,
+  options: CreateAuthModuleOptions<TUser, TSignUpInput, TSignInInput, SessionExtrasSchema, unknown, E>,
 ): AuthModule<unknown, E> {
   const engine =
     options.payloadSchemas != null

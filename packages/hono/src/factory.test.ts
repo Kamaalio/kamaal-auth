@@ -1,7 +1,7 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import { StandardOpenAPIHono } from '@kamaalio/hono-standard-openapi';
 import { z } from 'zod';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { AUTH_HEADER_NAMES, parseCredentialHeaders, type JsonValue } from '@kamaalio/kamaal-auth-core';
 import { SESSION_COOKIE_NAME, createInMemoryAuth, type InMemoryAuth } from '@kamaalio/kamaal-auth-core/testing';
@@ -366,7 +366,14 @@ describe('session extras', () => {
       config: auth.config,
       requestId: () => 'test-request-id',
       sessionExtras,
+      extraRoutes: (_router, { getSession }) => {
+        expectTypeOf<ReturnType<typeof getSession>['user']['preferred_currency']>().toEqualTypeOf<string>();
+      },
     });
+
+    type User = ReturnType<typeof module.getSession>['user'];
+    expectTypeOf<User['has_preferred_currency_preference']>().toEqualTypeOf<boolean>();
+    expectTypeOf<User['email']>().toEqualTypeOf<string>();
 
     const app = new StandardOpenAPIHono<AuthHonoEnv>();
     app.route(BASE_PATH, module.router);

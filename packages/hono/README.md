@@ -80,7 +80,7 @@ Successful sign-in, sign-up, and token responses use the shared credential heade
 
 ## Protect application routes
 
-Use `requireSessionMiddleware` before routes that require a session, then retrieve the resolved session with `getSession`. Session resolution is cached for the lifetime of the Hono request.
+Use `requireSessionMiddleware` before routes that require a session, then retrieve the resolved session with `getSession`. Session resolution is cached for the lifetime of the Hono request. With `sessionExtras`, both `auth.getSession(c).user` and the `getSession` dependency in `extraRoutes` infer the fields from your schema output.
 
 ```ts
 app.get('/api/me', auth.requireSessionMiddleware, c => {
