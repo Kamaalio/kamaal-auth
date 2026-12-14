@@ -37,6 +37,17 @@ public struct AuthSession: Hashable, Codable, Sendable, Expirable {
         self.extras = extras
     }
 
+    /// Encodes an app-specific model for the session initializer's `extras` argument.
+    /// The model must encode as a JSON object. Its coding keys are preserved.
+    ///
+    /// - Example:
+    ///   ```swift
+    ///   let extras = try AuthSession.encodeExtras(preferences)
+    ///   ```
+    public static func encodeExtras(_ model: some Encodable) throws -> [String: AuthJSONValue] {
+        try transcodeExtras(model, as: [String: AuthJSONValue].self)
+    }
+
     /// Decodes the app-specific user fields into a type of the app's choosing.
     public func decodeExtras<T: Decodable>(as type: T.Type = T.self) throws -> T {
         try extras.decodeSessionExtras(as: type)
@@ -45,12 +56,16 @@ public struct AuthSession: Hashable, Codable, Sendable, Expirable {
     public func extra(_ key: String) -> AuthJSONValue? {
         extras[key]
     }
+
+    fileprivate static func transcodeExtras<T: Decodable>(_ value: some Encodable, as type: T.Type) throws -> T {
+        let data = try JSONEncoder().encode(value)
+
+        return try JSONDecoder().decode(type, from: data)
+    }
 }
 
 extension Dictionary where Key == String, Value == AuthJSONValue {
     package func decodeSessionExtras<T: Decodable>(as type: T.Type) throws -> T {
-        let data = try JSONEncoder().encode(self)
-
-        return try JSONDecoder().decode(type, from: data)
+        try AuthSession.transcodeExtras(self, as: type)
     }
 }

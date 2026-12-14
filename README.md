@@ -208,6 +208,14 @@ let currency = session.extras["preferred_currency"]?.stringValue
 let preferences = try session.decodeExtras(as: Preferences.self)
 ```
 
+When implementing custom request hooks, pass the app-specific part of your response directly
+to `AuthSession.encodeExtras`. Supply the result as the `extras:` argument of `AuthSession`.
+The model must encode as a JSON object. Only include fields intended for the live session.
+
+```swift
+let extras = try AuthSession.encodeExtras(response.preferences)
+```
+
 The SwiftUI state and authenticated session stream also expose live extras. Use the server's field names
 in your model's coding keys.
 
