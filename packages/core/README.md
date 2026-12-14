@@ -77,7 +77,7 @@ The default email/password operations are sign-up, sign-in, sign-out, session lo
 
 `resolveSession` first verifies a bearer JWT against the configured JWKS and falls back to `getSession` for an opaque bearer token or cookie-based session. Set `config.isTest` only in tests and provide `verificationKeys` to verify against consumer-supplied local keys.
 
-Use `payloadSchemas` when your sign-in or sign-up hook accepts fields beyond the built-in email/password payloads. `sessionExtras` adds app-owned fields to session and authenticated responses while preserving their schema in generated OpenAPI.
+Use `payloadSchemas` when your sign-in or sign-up hook accepts fields beyond the built-in email/password payloads. `sessionExtras` adds app-owned fields to session and authenticated responses while preserving their schema in generated OpenAPI. The schema output is inferred on the user returned by `resolveSession`, `sessionResponse`, `signIn`, and completed `signUp` calls. Supply the resolver whenever you specify a concrete extras schema.
 
 ## Exports
 

@@ -64,6 +64,8 @@ export {
   type AuthResponsePayload,
   type CreateAuthEngineOptions,
   type SessionExtras,
+  type SessionExtrasOptions,
+  type SessionExtrasSchema,
 } from './engine.js';
 
 export {

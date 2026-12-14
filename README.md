@@ -90,6 +90,18 @@ sessionExtras: {
 extraRoutes: (router, deps) => router.openapi(preferencesRoute(deps.schemas.SessionResponseSchema), handler),
 ```
 
+The schema output flows through sign-in, completed sign-up, and resolved sessions. Read it directly
+from the Hono module or the `getSession` dependency provided to `extraRoutes`. Both reuse the session
+resolved by the middleware.
+
+```ts
+app.get('/preferences', auth.requireSessionMiddleware, c => {
+  const { user } = auth.getSession(c);
+  const configured: boolean = user.has_preferred_currency_preference;
+  return c.json({ currency: user.preferred_currency, configured });
+});
+```
+
 ### Provider failures and credential safety
 
 All hook failures, including `getSession` and `issueToken`, use `config.errorStatuses`.
@@ -195,6 +207,25 @@ App-specific user fields ride along untouched. Anything the package does not mod
 let currency = session.extras["preferred_currency"]?.stringValue
 let preferences = try session.decodeExtras(as: Preferences.self)
 ```
+
+The SwiftUI state and authenticated session stream also expose live extras. Use the server's field names
+in your model's coding keys.
+
+```swift
+struct Preferences: Decodable {
+    let preferredCurrency: String
+
+    enum CodingKeys: String, CodingKey {
+        case preferredCurrency = "preferred_currency"
+    }
+}
+
+let preferences = try auth.session?.decodeExtras(as: Preferences.self)
+```
+
+`UserSession.decodeExtras` returns `nil` when extras are absent, including when restoring the same-day
+cache. It throws if the available fields do not decode into the requested type. Fetch a fresh session
+with the client when current fields are required. The cache stores only the name, email and expiration.
 
 > Credentials stored in an older shape fail to decode, which reads as signed out. Adopting this package costs each app
 > one forced re-login.

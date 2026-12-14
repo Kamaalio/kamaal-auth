@@ -9,7 +9,7 @@ import type { AuthHookContext, AuthHooks } from './hooks/types.js';
 import type { JsonValue } from './json-value.js';
 import { bearerTokenFrom, describeErrorKind, getCredentialKind, toISO8601String } from './utils/index.js';
 
-export interface AuthSessionResponse {
+export interface AuthSessionResponse<TExtras = Record<string, JsonValue>> {
   session: { expires_at: string; created_at: string; updated_at: string };
   user: {
     id: string;
@@ -18,7 +18,7 @@ export interface AuthSessionResponse {
     email_verified: boolean;
     name: string;
     [key: string]: JsonValue;
-  };
+  } & TExtras;
 }
 
 /**

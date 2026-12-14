@@ -225,7 +225,7 @@ public final class KamaalAuth {
 
     private func fetchSession() async -> Result<UserSession, KamaalAuthFeatureSessionError> {
         await client.session()
-            .map { UserSession(name: $0.name, email: $0.email, expiresAt: $0.expiresAt) }
+            .map(UserSession.init)
             .mapError {
                 switch $0 {
                 case .unauthorized:
