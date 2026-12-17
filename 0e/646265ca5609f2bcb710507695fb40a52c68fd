@@ -1,0 +1,184 @@
+Sources/KamaalAuthUI/Views/Screens/AppleButton.swift
+  s_f20c835b4bdb4c::t_3962b9767212b0 13-16,28
+  s_f20c835b4bdb4c::t_54097a1d135fa1 26,36,47
+  s_f20c835b4bdb4c::t_42805b5a33f8e0 1-12,17-25,27,29-35,37-46,48-51
+Sources/KamaalAuthClient/Errors/AuthErrors.swift
+  s_f20c835b4bdb4c::t_54097a1d135fa1 114-115
+packages/core/src/config.ts
+  s_f20c835b4bdb4c::t_42805b5a33f8e0 21
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 3
+  s_f20c835b4bdb4c::t_3e61720b972f07 22
+packages/core/src/schemas/responses.ts
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 3
+  s_f20c835b4bdb4c::t_3e61720b972f07 20
+Tests/KamaalAuthOpenAPITests/MiddlewareTests.swift
+  s_f20c835b4bdb4c::t_284d30560d37f3 67-71,73-75,77-83
+  s_f20c835b4bdb4c::t_54097a1d135fa1 72,76
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 65-66
+packages/core/src/session.ts
+  s_f20c835b4bdb4c::t_3e61720b972f07 14,33,137,191
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 4
+Sources/KamaalAuthUI/Views/Screens/AuthSignInScreen.swift
+  s_f20c835b4bdb4c::t_42805b5a33f8e0 21,35-36
+  s_f20c835b4bdb4c::t_3962b9767212b0 32-34
+  s_f20c835b4bdb4c::t_7569e7ba0b3408 37-51,54-59,62-69,74-83,85-88
+Tests/KamaalAuthUITests/AuthSignInScreenSnapshotTests.swift
+  s_f20c835b4bdb4c::t_fab7879a6ec069 20-27
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 10-19,28
+packages/core/src/engine.test.ts
+  s_f20c835b4bdb4c::t_284d30560d37f3 84-92,94,97,99-101
+  s_f20c835b4bdb4c::t_54097a1d135fa1 5,11,69-71,79,95-96,98
+  s_f20c835b4bdb4c::t_fab7879a6ec069 63-66,68,72-76,78,80-82,103-107
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 83,102,108
+  s_f20c835b4bdb4c::t_ca6abecf0cc81b 67,77,93
+Sources/KamaalAuthClient/Models/AuthSession.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 14,30,32
+README.md
+  s_f20c835b4bdb4c::t_c3e3bad4ee2464 34
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 44
+  s_f20c835b4bdb4c::t_4c1fcb3752df6c 45
+Sources/KamaalAuthClient/AuthRequestHooks.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 78-79
+packages/core/src/methods.test.ts
+  s_f20c835b4bdb4c::t_82e274d10a694b 10
+  s_f20c835b4bdb4c::t_fab7879a6ec069 1-3,6,8-9,11,14-21,23-25,29
+  s_f20c835b4bdb4c::t_54097a1d135fa1 4-5,7,12-13,22,26-28
+Sources/KamaalAuthTestSupport/MockAuthRequestHooks.swift
+  s_f20c835b4bdb4c::t_b9e6e8e37bfefe 15,90-93
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 94
+packages/core/src/hooks/types.ts
+  s_f20c835b4bdb4c::t_3e61720b972f07 131
+  s_f20c835b4bdb4c::t_fb403a91ae7985 134
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 3
+  s_f20c835b4bdb4c::t_42805b5a33f8e0 34,132-133,135
+Sources/KamaalAuthClient/AuthTokenProvider.swift
+  s_f20c835b4bdb4c::t_54097a1d135fa1 54,110,140-150,153,156
+  s_aaa74fb818347c::t_35f56737838eb1 151-152
+  s_f20c835b4bdb4c::t_29c48672acd7b3 18,106
+Sources/KamaalAuthClient/KamaalAuthClient.swift
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 21,80,84,89
+  s_f20c835b4bdb4c::t_29c48672acd7b3 18-20,22,77,81-83,85,87-88,111,125-126,128-129,140,171
+  s_f20c835b4bdb4c::t_54097a1d135fa1 23,78-79,86,115,123,197
+  s_aaa74fb818347c::t_ea65bedc57a273 124
+Sources/KamaalAuthClient/Preview/PreviewKamaalAuthClient.swift
+  s_f20c835b4bdb4c::t_fab7879a6ec069 22,33
+  s_f20c835b4bdb4c::t_54097a1d135fa1 28,48
+  s_aaa74fb818347c::t_d5233463146ff5 49
+packages/core/src/constants.ts
+  s_aaa74fb818347c::t_6b8fd315ef1868 42-43
+  s_f20c835b4bdb4c::t_8c49c8146d627d 32
+  s_f20c835b4bdb4c::t_54097a1d135fa1 39-41
+  s_f20c835b4bdb4c::t_3e61720b972f07 45-46
+Sources/KamaalAuthUI/Localizable.xcstrings
+  s_f20c835b4bdb4c::t_cfd41984ed0d73 24-26
+docs/sign-in-with-apple.md
+  s_f20c835b4bdb4c::t_8c49c8146d627d 37
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 1-36,38-88
+packages/core/src/engine.ts
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 4
+  s_f20c835b4bdb4c::t_ca4d1dd27ee745 355
+  s_f20c835b4bdb4c::t_898e91b4f194b4 181-183
+  s_f20c835b4bdb4c::t_d1f3a86114f300 186
+  s_f20c835b4bdb4c::t_da2d6c51c5f3f6 304
+  s_f20c835b4bdb4c::t_f6e6263917b74d 395-396
+  s_f20c835b4bdb4c::t_e5704e3a26cd73 306-307
+  s_f20c835b4bdb4c::t_be37c52c1e3ccc 296
+  s_f20c835b4bdb4c::t_90a12ff0ca00c7 393
+  s_f20c835b4bdb4c::t_b9e6e8e37bfefe 178-180,184
+  s_f20c835b4bdb4c::t_54097a1d135fa1 6-13,189,196,199,205,289,294,302,310,318,323,358,400
+  s_f20c835b4bdb4c::t_3e61720b972f07 125-126,185,187-188,190-195,197-198,200,203-204,281-282,288,290,292-293,295,297-301,303,305,308-309,311-314,316-317,321-322,356-357,394,397-399
+  s_f20c835b4bdb4c::t_aa3d6a1c6b3ef9 201-202
+  s_f20c835b4bdb4c::t_e0b5d5fab63ad3 320
+  s_f20c835b4bdb4c::t_ae1171622347b0 315
+  s_f20c835b4bdb4c::t_3fba9520e67d08 280
+  s_f20c835b4bdb4c::t_ec3ac5c4fcc359 291
+  s_f20c835b4bdb4c::t_bf16e964908595 391-392,401
+packages/hono/src/factory.ts
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 228
+  s_f20c835b4bdb4c::t_3e61720b972f07 224-225,227
+  s_f20c835b4bdb4c::t_54097a1d135fa1 226,229-236
+packages/hono/src/factory.test.ts
+  s_f20c835b4bdb4c::t_54097a1d135fa1 6-14,69,71,73,76-77,87,91,93,96
+  s_f20c835b4bdb4c::t_33abbd25b23fb9 74
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 79,100
+  s_f20c835b4bdb4c::t_615014286eba64 85
+  s_f20c835b4bdb4c::t_cb55645b2353e9 88
+  s_f20c835b4bdb4c::t_4d431ddf5c8334 94
+  s_f20c835b4bdb4c::t_fab7879a6ec069 66-68,70,72,75,78,80-84,86,89-90,92,95,97-99
+packages/core/src/testing/index.ts
+  s_f20c835b4bdb4c::t_284d30560d37f3 232-235,237
+  s_f20c835b4bdb4c::t_6b1e38c344b9c8 236
+  s_f20c835b4bdb4c::t_c3e3bad4ee2464 95
+Sources/KamaalAuthUI/Models/UserSession.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 20,24,41
+packages/core/src/methods.ts
+  s_f20c835b4bdb4c::t_503b3e07c299b6 57-58
+  s_f20c835b4bdb4c::t_3e61720b972f07 1-4,7-8,10-12,14,16,18-22,24-25,37-39,41-42,44,47,50-52,59-60,62-63
+  s_f20c835b4bdb4c::t_8b50df63f69b87 23
+  s_f20c835b4bdb4c::t_427556ebe10ffa 13
+  s_f20c835b4bdb4c::t_bef0682d00579f 5
+  s_f20c835b4bdb4c::t_19c7344844aa98 40
+  s_f20c835b4bdb4c::t_54097a1d135fa1 6,9,15,17,26-36,43,45-46,48-49,54-55,61
+  s_f20c835b4bdb4c::t_42805b5a33f8e0 53,56
+Sources/KamaalAuthUI/Views/AuthGate.swift
+  s_f20c835b4bdb4c::t_3962b9767212b0 22
+  s_f20c835b4bdb4c::t_29c48672acd7b3 15,43-44
+  s_f20c835b4bdb4c::t_54097a1d135fa1 42
+packages/hono/src/routes.ts
+  s_f20c835b4bdb4c::t_3e61720b972f07 5-6,138-143,149,151-156,158,231
+  s_f20c835b4bdb4c::t_cc74dc4f2c1b52 148
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 150,159
+  s_f20c835b4bdb4c::t_ce1009e1223945 157
+  s_f20c835b4bdb4c::t_54097a1d135fa1 144-147
+Sources/KamaalAuthClient/SignInMethod.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 1-11,13-21,23-29,31-33,35,37-38
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 22,30,34
+  s_f20c835b4bdb4c::t_54097a1d135fa1 12,36
+Tests/KamaalAuthUITests/KamaalAuthTests.swift
+  s_f20c835b4bdb4c::t_fab7879a6ec069 66-76
+  s_f20c835b4bdb4c::t_b9e6e8e37bfefe 31-49,53-62,383
+  s_f20c835b4bdb4c::t_3962b9767212b0 1,12-28
+  s_f20c835b4bdb4c::t_bf16e964908595 384
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 29-30,50-52,63-65,77
+Sources/KamaalAuthUI/KamaalAuth.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 18,20-22,68-72,74-81,87-91,94-98,101-107,109-125,127-130,176,210,263,267,286,314-315,344-348
+  s_f20c835b4bdb4c::t_3962b9767212b0 19,99
+  s_f20c835b4bdb4c::t_54097a1d135fa1 23,73,82,92-93,100,108,126
+packages/core/src/index.ts
+  s_f20c835b4bdb4c::t_54097a1d135fa1 8,10
+  s_aaa74fb818347c::t_618754054d4f21 9
+  s_f20c835b4bdb4c::t_3e61720b972f07 2-5,7
+  s_f20c835b4bdb4c::t_bb9b01dee59882 6
+Tests/KamaalAuthClientTests/KamaalAuthClientTests.swift
+  s_f20c835b4bdb4c::t_b9e6e8e37bfefe 56-62
+  s_f20c835b4bdb4c::t_5bc0895b25c0e0 54-55
+Sources/KamaalAuthCore/AuthHeaderNames.swift
+  s_f20c835b4bdb4c::t_8c49c8146d627d 11
+Sources/KamaalAuthOpenAPI/AuthorizationMiddleware.swift
+  s_f20c835b4bdb4c::t_29c48672acd7b3 44,46-49,51
+  s_f20c835b4bdb4c::t_54097a1d135fa1 9,45,50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e646265ca5609f2bcb710507695fb40a52c68fd",
+  "prompts": {},
+  "sessions": {
+    "s_aaa74fb818347c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6e5e8f8-ddba-46b2-a12f-efecec50700b",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_f20c835b4bdb4c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284d9-ec33-75d2-8716-325ab3d6551a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": null
+    }
+  }
+}
