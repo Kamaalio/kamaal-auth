@@ -16,6 +16,7 @@ import type {
   VerificationKeys,
 } from '../hooks/types.js';
 import type { JsonValue } from '../json-value.js';
+import { SignInMethod } from '../methods.js';
 import { bearerTokenFrom } from '../utils/index.js';
 
 export const SESSION_COOKIE_NAME = 'better-auth.session_token';
@@ -92,6 +93,7 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
       email: user.email,
       name: user.name,
       emailVerified: user.emailVerified,
+      signInMethod: session.signInMethod,
       sessionExpiresAt: Math.floor(session.expiresAt.getTime() / 1000),
       sessionCreatedAt: Math.floor(session.createdAt.getTime() / 1000),
       sessionUpdatedAt: Math.floor(session.updatedAt.getTime() / 1000),
@@ -135,6 +137,7 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
     const now = new Date();
     sessions.set(sessionToken, {
       userId: user.id,
+      signInMethod: SignInMethod.Email,
       createdAt: now,
       updatedAt: now,
       expiresAt: new Date(now.getTime() + sessionExpiresInSeconds * 1000),
@@ -228,7 +231,12 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
         ok: true,
         value: {
           user: toAuthUser(user),
-          session: { expiresAt: session.expiresAt, createdAt: session.createdAt, updatedAt: session.updatedAt },
+          session: {
+            ...(session.signInMethod && { signInMethod: session.signInMethod }),
+            expiresAt: session.expiresAt,
+            createdAt: session.createdAt,
+            updatedAt: session.updatedAt,
+          },
         },
       };
     },

@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { z } from 'zod';
 
-import { AUTH_HEADER_NAMES, STATUS_CODES } from './constants.js';
+import { AUTH_ERROR_CODES, AUTH_HEADER_NAMES, STATUS_CODES } from './constants.js';
 import { createAuthEngine, type AuthEngine, type AuthOutcome } from './engine.js';
 import { AuthError, type AuthErrorInfo } from './errors/index.js';
 import { parseCredentialHeaders } from './headers/credentials.js';
 import type { AuthCredentials, AuthHookContext } from './hooks/types.js';
 import { AUTH_EVENTS, noopAuthLogger } from './logging/index.js';
+import { SignInMethod } from './methods.js';
 import { createInMemoryAuth, type InMemoryAuth } from './testing/index.js';
 
 /**
@@ -58,6 +59,113 @@ describe('createAuthEngine', () => {
 
     return credentials;
   }
+
+  it('enforces Apple for existing JWTs, opaque sessions and renewal', async () => {
+    const { sessionToken, authToken } = await signUp();
+    const restricted = createAuthEngine({
+      config: { ...auth.config, allowedSignInMethods: [SignInMethod.Apple], appleAudiences: ['com.example.app'] },
+      hooks: { ...auth.hooks, signInWithApple: vi.fn() },
+    });
+    const session = contextOf({ Authorization: `Bearer ${sessionToken}` });
+    const jwt = contextOf({ Authorization: `Bearer ${authToken}` });
+    const legacy = await auth.store.signToken(sessionToken, { claims: { signInMethod: undefined } });
+
+    for (const outcome of [
+      await restricted.resolveSession(contextOf({ Authorization: `Bearer ${legacy}` })),
+      await restricted.resolveSession(session),
+      await restricted.resolveSession(jwt),
+      await restricted.issueToken(session),
+      await restricted.signUp(contextOf(), SIGN_UP_INPUT),
+      await restricted.signIn(contextOf(), SIGN_UP_INPUT),
+    ]) {
+      expect(expectError(outcome).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
+    }
+    expectOk(await restricted.signOut(session));
+  });
+
+  it('checks signed methods without a session lookup and rejects missing claims before loading extras', async () => {
+    const { sessionToken, authToken } = await signUp();
+    const legacy = await auth.store.signToken(sessionToken, { claims: { signInMethod: undefined } });
+    const getSession = vi.spyOn(auth.hooks, 'getSession');
+    const resolve = vi.fn(async () => ({ enabled: true }));
+    const emailOnly = createAuthEngine({
+      config: { ...auth.config, allowedSignInMethods: [SignInMethod.Email] },
+      hooks: auth.hooks,
+    });
+    const configured = createAuthEngine({
+      config: {
+        ...auth.config,
+        allowedSignInMethods: [SignInMethod.Email, SignInMethod.Apple],
+        appleAudiences: ['com.example.app'],
+      },
+      hooks: { ...auth.hooks, signInWithApple: vi.fn() },
+      sessionExtras: { schema: z.object({ enabled: z.boolean() }), resolve },
+    });
+
+    const request = contextOf({ Authorization: `Bearer ${legacy}` });
+    const error = expectError(await configured.resolveSession(request));
+
+    expect(error.status).toBe(STATUS_CODES.UNAUTHORIZED);
+    expect(error.getResponse().headers.get(AUTH_HEADER_NAMES.error)).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
+    const methods = [SignInMethod.Email, SignInMethod.Apple];
+    expect(error.getResponse().headers.get(AUTH_HEADER_NAMES.allowedSignInMethods)).toBe(methods.join(', '));
+    expect(await error.getResponse().json()).toMatchObject({ context: { allowed_sign_in_methods: methods } });
+    expect(resolve).not.toHaveBeenCalled();
+
+    expectOk(await engine.resolveSession(request));
+    expectOk(await emailOnly.resolveSession(request));
+    expectOk(await configured.resolveSession(contextOf({ Authorization: `Bearer ${authToken}` })));
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('does not renew an unmarked session even when both methods are allowed', async () => {
+    const { sessionToken } = await signUp();
+    const stored = auth.store.sessions.get(sessionToken);
+    if (!stored) {
+      throw new Error('Missing fixture session');
+    }
+    delete stored.signInMethod;
+
+    const issueToken = vi.spyOn(auth.hooks, 'issueToken');
+    const configured = createAuthEngine({
+      config: {
+        ...auth.config,
+        allowedSignInMethods: [SignInMethod.Email, SignInMethod.Apple],
+        appleAudiences: ['com.example.app'],
+      },
+      hooks: { ...auth.hooks, signInWithApple: vi.fn() },
+    });
+    const request = contextOf({ Authorization: `Bearer ${sessionToken}` });
+
+    expect(expectError(await configured.issueToken(request)).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
+    expect(issueToken).not.toHaveBeenCalled();
+    expectOk(await engine.issueToken(request));
+  });
+
+  it('keeps an Apple session and its signed JWT after restricting the policy', async () => {
+    const { sessionToken } = await signUp();
+    const stored = auth.store.sessions.get(sessionToken);
+    if (!stored) {
+      throw new Error('Missing fixture session');
+    }
+    stored.signInMethod = SignInMethod.Apple;
+    const restricted = createAuthEngine({
+      config: { ...auth.config, allowedSignInMethods: [SignInMethod.Apple], appleAudiences: ['com.example.app'] },
+      hooks: { ...auth.hooks, signInWithApple: vi.fn() },
+    });
+    const renewed = expectOk(await restricted.issueToken(contextOf({ Authorization: `Bearer ${sessionToken}` })));
+
+    for (const token of [sessionToken, renewed.body.token]) {
+      const session = expectOk(await restricted.resolveSession(contextOf({ Authorization: `Bearer ${token}` })));
+      expect(session.session.sign_in_method).toBe(SignInMethod.Apple);
+    }
+  });
+
+  it('requires at least one method and a configured Apple adapter', () => {
+    for (const allowedSignInMethods of [[], [SignInMethod.Apple]]) {
+      expect(() => createAuthEngine({ config: { ...auth.config, allowedSignInMethods }, hooks: auth.hooks })).toThrow();
+    }
+  });
 
   it('preserves the inferred extras through credentials and session responses', async () => {
     const typed = createAuthEngine({

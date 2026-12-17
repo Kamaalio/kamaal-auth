@@ -1,4 +1,13 @@
 export {
+  SignInMethod,
+  MethodsSchema,
+  AppleSignInSchema,
+  type AppleIdentity,
+  type AppleSignInInput,
+} from './methods.js';
+
+export {
+  AUTH_ERROR_CODES,
   AUTH_HEADER_NAMES,
   AUTH_OPENAPI_TAG,
   AUTH_ROUTE_PATHS,

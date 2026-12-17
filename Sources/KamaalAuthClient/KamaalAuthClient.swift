@@ -15,6 +15,12 @@ public enum SignUpOutcome: Equatable, Sendable {
 }
 
 public protocol KamaalAuthClient: Sendable {
+    func signInMethods() async -> AuthRequestOutcome<[SignInMethod]>
+    func signInWithApple(_ payload: AppleSignInPayload) async -> Result<Void, SignInErrors>
+    var policyRejections: AsyncStream<[SignInMethod]> { get }
+
+    func clearLocalCredentials() async
+
     /// Whether stored credentials exist and their session has not expired.
     var hasValidCredentials: Bool { get }
 
@@ -68,6 +74,19 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
         tokens = tokenProvider
     }
 
+    public var policyRejections: AsyncStream<[SignInMethod]> { tokens.rejections.stream }
+
+    public func clearLocalCredentials() async { tokens.deleteCredentials(reason: .policyChanged) }
+
+    public func signInMethods() async -> AuthRequestOutcome<[SignInMethod]> {
+        await hooks.signInMethods()
+    }
+
+    public func signInWithApple(_ payload: AppleSignInPayload) async -> Result<Void, SignInErrors> {
+        tokens.deleteCredentials(reason: .signingIn)
+        return finishSignIn(await hooks.signInWithApple(payload))
+    }
+
     public var hasValidCredentials: Bool {
         tokens.hasValidCredentials
     }
@@ -89,10 +108,11 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
 
             return .success(session)
         case .failure(let failure):
+            tokens.checkPolicy(failure.code, methods: failure.allowedSignInMethods)
             guard failure.status == 401 || failure.status == 404 else {
                 return .failure(.unknown(status: failure.status, payload: failure.code, cause: failure.cause))
             }
-            tokens.deleteCredentials(reason: "session_rejected")
+            tokens.deleteCredentials(reason: .sessionRejected)
 
             return .failure(.unauthorized)
         }
@@ -100,9 +120,13 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
 
     public func signIn(with payload: SignInPayload) async -> Result<Void, SignInErrors> {
         // Drop any stale credentials first so a failed sign-in cannot leave the previous user signed in.
-        tokens.deleteCredentials(reason: "signing_in")
+        tokens.deleteCredentials(reason: .signingIn)
 
-        switch await hooks.signIn(payload) {
+        return finishSignIn(await hooks.signIn(payload))
+    }
+
+    private func finishSignIn(_ response: AuthRequestOutcome<AuthCredentialHeaders>) -> Result<Void, SignInErrors> {
+        switch response {
         case .success(let headers):
             do {
                 try tokens.persist(headers)
@@ -113,6 +137,7 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
 
             return .success(())
         case .failure(let failure):
+            tokens.checkPolicy(failure.code, methods: failure.allowedSignInMethods)
             switch failure.status {
             case 403 where failure.code == AuthErrorCode.emailNotVerified.rawValue:
                 return .failure(.emailNotVerified)
@@ -143,6 +168,7 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
 
             return .success(())
         case .failure(let failure):
+            tokens.checkPolicy(failure.code, methods: failure.allowedSignInMethods)
             switch failure.status {
             case 400: return .failure(.badRequest(validations: failure.validations))
             case 409: return .failure(.conflict)
@@ -168,7 +194,7 @@ public struct KamaalAuthClientImpl: KamaalAuthClient {
 
         // Clear locally whatever the server said: a user who asked to sign out should end up signed out even when the
         // server is unreachable.
-        tokens.deleteCredentials(reason: "signed_out")
+        tokens.deleteCredentials(reason: .signedOut)
 
         guard case .failure(let failure) = outcome else { return .success(()) }
 

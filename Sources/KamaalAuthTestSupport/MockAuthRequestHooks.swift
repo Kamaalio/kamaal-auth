@@ -12,6 +12,7 @@ public final class MockAuthRequestHooks: AuthRequestHooks, @unchecked Sendable {
     public enum Operation: String, Sendable, Hashable {
         case signUp
         case signIn
+        case apple
         case signOut
         case session
         case issueToken
@@ -84,6 +85,11 @@ public final class MockAuthRequestHooks: AuthRequestHooks, @unchecked Sendable {
         record(.signUp)
 
         return nextCredentialOutcome(.signUp)
+    }
+
+    public func signInWithApple(_ payload: AppleSignInPayload) async -> AuthRequestOutcome<AuthCredentialHeaders> {
+        record(.apple)
+        return nextCredentialOutcome(.apple)
     }
 
     public func signIn(_ payload: SignInPayload) async -> AuthRequestOutcome<AuthCredentialHeaders> {

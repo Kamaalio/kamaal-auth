@@ -1,5 +1,6 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
+import type { SignInMethod } from './methods.js';
 import type { StatusCode } from './constants.js';
 import type { AuthErrorRenderer } from './errors/index.js';
 
@@ -17,6 +18,9 @@ export interface AuthSessionConfig {
 }
 
 export interface AuthConfig {
+  /** Only email-only policies accept legacy sessions and JWTs without a signInMethod. */
+  allowedSignInMethods?: readonly SignInMethod[];
+  appleAudiences?: readonly string[];
   /** Where the router is mounted, e.g. `/app-api/auth`. Used for log correlation, not for routing. */
   basePath: string;
   /** Origins the native clients send, e.g. `['myapp://']`. Surfaced in the OpenAPI description. */

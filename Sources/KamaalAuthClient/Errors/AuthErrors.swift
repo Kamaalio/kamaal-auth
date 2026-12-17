@@ -111,7 +111,8 @@ public enum ResendVerificationError: Error, Equatable, Sendable {
     case unavailable
 }
 
-enum AuthErrorCode: String {
+package enum AuthErrorCode: String {
+    case signInMethodNotAllowed = "SIGN_IN_METHOD_NOT_ALLOWED"
     case emailNotVerified = "EMAIL_NOT_VERIFIED"
     case invalidEmailOrPassword = "INVALID_EMAIL_OR_PASSWORD"
     case userAlreadyExists = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"

@@ -1,5 +1,6 @@
 import type { JWK } from 'jose';
 
+import type { SignInMethod, AppleIdentity } from '../methods.js';
 import type { AuthLogger } from '../logging/index.js';
 
 /**
@@ -30,6 +31,7 @@ export interface AuthUser {
 }
 
 export interface AuthSession {
+  signInMethod?: SignInMethod;
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -126,6 +128,11 @@ export interface AuthHooks<
     input: TSignUpInput,
   ): Promise<AuthHookResult<AuthenticatedResult<TUser> | VerificationRequiredResult>>;
 
+  /** Atomically reject reused nonce hashes until expiresAt, then bind the session and JWT to Apple. */
+  signInWithApple?(
+    c: AuthHookContext<TLocals>,
+    identity: AppleIdentity,
+  ): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
   signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
 
   /**

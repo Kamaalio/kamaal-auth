@@ -31,7 +31,7 @@ or using the engine without a server library at all.
 **It does not own your database schema.** Your app defines and migrates its own `user` / `session` / `account` /
 `verification` / `jwks` tables and keeps them fully visible. Nothing here reads or writes them.
 
-**It does not make requests, or accept a `better-auth` instance.** You supply _hook functions_ implementing the auth operations, and the
+**Your app owns its authentication provider.** You supply _hook functions_ implementing the auth operations, and the
 package derives its types from those signatures. `better-auth`, `drizzle-orm`, and your database driver never enter this
 package's dependency graph — which is why two apps on different `better-auth` versions can share it.
 
@@ -40,6 +40,8 @@ Zod internally, but every schema-accepting option (`payloadSchemas`, `errorSchem
 [Standard Schema](https://standardschema.dev) — Zod, ArkType, Valibot, or your own — so a consumer never has to
 install Zod. `kamaal-auth-hono` adds `hono` and `@kamaalio/hono-standard-openapi` as peers on top of the core
 package.
+
+For server-driven sign-in methods, see the [Sign in with Apple setup guide](docs/sign-in-with-apple.md).
 
 ## Server usage
 

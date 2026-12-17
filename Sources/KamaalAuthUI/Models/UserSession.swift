@@ -17,10 +17,11 @@ public struct UserSession: Hashable, Codable, Expirable, Sendable {
     public let expiresAt: Date
 
     // Arbitrary app fields belong to the live session only. Keep the existing cache format.
+    public private(set) var signInMethod: SignInMethod?
     private var extras: [String: AuthJSONValue] = [:]
 
     private enum CodingKeys: String, CodingKey {
-        case name, email, expiresAt
+        case name, email, expiresAt, signInMethod
     }
 
     /// Creates session data for the authenticated person.
@@ -37,6 +38,7 @@ public struct UserSession: Hashable, Codable, Expirable, Sendable {
 
     init(_ session: AuthSession) {
         self.init(name: session.name, email: session.email, expiresAt: session.expiresAt)
+        signInMethod = session.signInMethod
         extras = session.extras
     }
 

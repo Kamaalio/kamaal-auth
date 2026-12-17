@@ -1,8 +1,16 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { createRemoteJWKSet, decodeJwt } from 'jose';
 
+import { SignInMethod, MethodsSchema, verifyApple, type AppleSignInInput } from './methods.js';
 import type { AuthConfig } from './config.js';
-import { AUTH_HEADER_NAMES, AUTH_OPENAPI_TAG, AUTH_ROUTE_PATHS, STATUS_CODES, type StatusCode } from './constants.js';
+import {
+  AUTH_ERROR_CODES,
+  AUTH_HEADER_NAMES,
+  AUTH_OPENAPI_TAG,
+  AUTH_ROUTE_PATHS,
+  STATUS_CODES,
+  type StatusCode,
+} from './constants.js';
 import { AuthError, SessionNotFound, defaultAuthErrorRenderer, hookError } from './errors/index.js';
 import { buildCredentialHeaders } from './headers/credentials.js';
 import type {
@@ -114,6 +122,8 @@ export interface AuthEngine<
     c: AuthHookContext<TLocals>,
     input: TSignUpInput,
   ): Promise<AuthOutcome<CreatedPayload<TExtras> | PendingSignUpPayload>>;
+  methods: SignInMethod[];
+  apple(c: AuthHookContext<TLocals>, input: AppleSignInInput): Promise<AuthOutcome<OkPayload<TExtras>>>;
   signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthOutcome<OkPayload<TExtras>>>;
   signOut(
     c: AuthHookContext<TLocals>,
@@ -165,6 +175,47 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   const { hooks, config } = options;
   const render = config.errorResponse ?? defaultAuthErrorRenderer;
   const schemas = buildAuthSchemas();
+  const methods = [
+    ...new Set(
+      MethodsSchema.parse({
+        allowed_sign_in_methods: config.allowedSignInMethods ?? [SignInMethod.Email],
+      }).allowed_sign_in_methods,
+    ),
+  ];
+  const audiences = config.appleAudiences?.filter(value => value.trim().length) ?? [];
+  if (methods.includes(SignInMethod.Apple) && (!hooks.signInWithApple || !audiences.length)) {
+    throw new TypeError('Apple requires audiences and a signInWithApple hook');
+  }
+
+  function allowsSession(method: SignInMethod | undefined): boolean {
+    // Older email-only adapters do not yet stamp the session or JWT.
+    if (method == null) {
+      return methods.length === 1 && methods[0] === SignInMethod.Email;
+    }
+
+    return methods.includes(method);
+  }
+
+  function rejected(c: AuthHookContext) {
+    return {
+      ok: false as const,
+      error: new AuthError(
+        {
+          status: STATUS_CODES.UNAUTHORIZED,
+          code: AUTH_ERROR_CODES.signInMethodNotAllowed,
+          message: 'Sign-in method no longer allowed',
+          requestId: c.requestId,
+          context: { allowed_sign_in_methods: methods },
+          headers: new Headers({
+            [AUTH_HEADER_NAMES.error]: AUTH_ERROR_CODES.signInMethodNotAllowed,
+            [AUTH_HEADER_NAMES.allowedSignInMethods]: methods.join(', '),
+          }),
+        },
+        render,
+      ),
+    };
+  }
+
   const remoteJwks = createRemoteJWKSet(config.jwt.jwksUrl);
   const resolverOptions: SessionResolverOptions = { hooks, config, render, remoteJwks };
   const payloadSchemas = {
@@ -239,12 +290,50 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     async resolveSession(c) {
       return outcomeOf(async () => {
         const session = await resolveSession(c, resolverOptions);
+        if (!allowsSession(session.session.sign_in_method)) {
+          throw rejected(c).error;
+        }
 
         return { ...session, user: await withExtras(c, session.user) };
       });
     },
 
+    methods,
+
+    async apple(c, input) {
+      if (!methods.includes(SignInMethod.Apple) || !hooks.signInWithApple) {
+        return rejected(c);
+      }
+
+      const identity = await verifyApple(input, audiences).catch(() => null);
+      if (!identity) {
+        return {
+          ok: false,
+          error: new AuthError(
+            {
+              status: STATUS_CODES.UNAUTHORIZED,
+              code: AUTH_ERROR_CODES.invalidAppleToken,
+              message: 'Invalid Apple credential',
+              requestId: c.requestId,
+            },
+            render,
+          ),
+        };
+      }
+
+      return authenticated(c, await hooks.signInWithApple(c, identity), {
+        status: STATUS_CODES.OK,
+        event: AUTH_EVENTS.signInSucceeded,
+        message: 'Signed in with Apple.',
+        routePath: AUTH_ROUTE_PATHS.apple,
+      });
+    },
+
     async signUp(c, input) {
+      if (!methods.includes(SignInMethod.Email)) {
+        return rejected(c);
+      }
+
       const result = await hooks.signUp(c, input);
       if (!result.ok) {
         return { ok: false, error: hookError(result.error, config, c.requestId) };
@@ -276,6 +365,10 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     },
 
     async signIn(c, input) {
+      if (!methods.includes(SignInMethod.Email)) {
+        return rejected(c);
+      }
+
       return authenticated(c, await hooks.signIn(c, input), {
         status: STATUS_CODES.OK,
         event: AUTH_EVENTS.signInSucceeded,
@@ -308,7 +401,17 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     },
 
     async issueToken(c) {
-      const result = await hooks.issueToken(c);
+      const lookup = await hooks.getSession(c);
+      if (lookup.ok) {
+        if (!lookup.value) {
+          return { ok: false, error: new SessionNotFound({ requestId: c.requestId, render }) };
+        }
+        if (!allowsSession(lookup.value.session.signInMethod)) {
+          return rejected(c);
+        }
+      }
+
+      const result = lookup.ok ? await hooks.issueToken(c) : lookup;
       if (!result.ok) {
         const error = hookError(result.error, config, c.requestId);
         const fields = {

@@ -8,6 +8,24 @@ import Testing
 @MainActor
 struct AuthSignInScreenSnapshotTests {
     @Test
+    func `Renders Apple sign in`() async {
+        await snapshot([.apple], testName: #function)
+    }
+
+    @Test
+    func `Renders both sign in methods`() async {
+        await snapshot([.email, .apple], testName: #function)
+    }
+
+    private func snapshot(_ methods: [SignInMethod], testName: String) async {
+        let auth = KamaalAuth(
+            client: PreviewKamaalAuthClient(methods: methods),
+            configuration: .init(appName: "App", storageNamespace: testName),
+            cachedSessionStore: CachedUserSessionStoreSpy())
+        await assertScreenSnapshot(testName: testName) { Text("Signed in").kamaalAuth(auth) }
+    }
+
+    @Test
     func `Renders the sign in screen`() async {
         let auth = KamaalAuth(
             client: PreviewKamaalAuthClient(), configuration: configuration,

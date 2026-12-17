@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
+import { MethodsSchema } from '../methods.js';
+
 export const DefaultErrorResponseSchema = z
   .object({
     message: z.string().meta({ description: 'Error message' }),
     code: z.string().optional().meta({ description: 'Error code' }),
+    context: MethodsSchema.partial().optional(),
   })
   .meta({
     $id: 'ErrorResponse',

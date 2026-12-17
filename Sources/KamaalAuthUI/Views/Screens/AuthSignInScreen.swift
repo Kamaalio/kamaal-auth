@@ -18,7 +18,9 @@ struct AuthSignInScreen: View {
     }
 
     var body: some View {
-        if let email = model.pendingEmail {
+        if auth.needsSignInMethods {
+            ProgressView().task { await auth.loadSignInMethodsIfNeeded() }
+        } else if auth.allowedSignInMethods.contains(.email), let email = model.pendingEmail {
             verificationPrompt(email: email)
         } else {
             form
@@ -29,53 +31,71 @@ struct AuthSignInScreen: View {
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 24) {
-                    AuthSignInHeader(mode: model.mode, configuration: auth.configuration)
-                    Picker("Authentication mode", selection: $model.mode) {
-                        ForEach(AuthSignInScreenModel.Mode.allCases) { mode in Text(mode.title).tag(mode) }
-                    }.pickerStyle(.segmented)
-                    VStack(spacing: 16) {
-                        if model.mode == .signUp {
-                            AuthFormField(label: "Name", error: model.fieldErrors[.name]) {
-                                TextField("Jane Doe", text: $model.name).textContentType(.name).focused(
-                                    $focusedField, equals: .name
-                                ).submitLabel(.next).onSubmit { focusedField = .email }
-                            }.id(AuthValidationField.name)
-                        }
-                        AuthFormField(label: "Email", error: model.fieldErrors[.email]) {
-                            TextField("jane@example.com", text: $model.email).textContentType(.emailAddress)
-                                .authEmailInput().focused($focusedField, equals: .email).submitLabel(.next).onSubmit {
+                    AuthSignInHeader(
+                        mode: auth.allowedSignInMethods.contains(.email) ? model.mode : .login,
+                        configuration: auth.configuration)
+                    if auth.requiresSignInAgain {
+                        Text(
+                            "Your previous sign-in method is no longer available. Sign in again to continue.",
+                            bundle: .module
+                        )
+                        .multilineTextAlignment(.center)
+                    }
+                    if auth.allowedSignInMethods.contains(.apple) { AppleButton() }
+                    if auth.allowedSignInMethods.contains(.email) {
+                        Picker("Authentication mode", selection: $model.mode) {
+                            ForEach(AuthSignInScreenModel.Mode.allCases) { mode in Text(mode.title).tag(mode) }
+                        }.pickerStyle(.segmented)
+                        VStack(spacing: 16) {
+                            if model.mode == .signUp {
+                                AuthFormField(label: "Name", error: model.fieldErrors[.name]) {
+                                    TextField("Jane Doe", text: $model.name).textContentType(.name).focused(
+                                        $focusedField, equals: .name
+                                    ).submitLabel(.next).onSubmit { focusedField = .email }
+                                }.id(AuthValidationField.name)
+                            }
+                            AuthFormField(label: "Email", error: model.fieldErrors[.email]) {
+                                TextField("jane@example.com", text: $model.email).textContentType(.emailAddress)
+                                    .authEmailInput().focused($focusedField, equals: .email).submitLabel(.next).onSubmit
+                                {
                                     focusedField = model.mode == .signUp ? .verifyEmail : .password
                                 }
-                        }.id(AuthValidationField.email)
-                        if model.mode == .signUp {
-                            AuthFormField(label: "Verify email", error: model.fieldErrors[.verifyEmail]) {
-                                TextField("jane@example.com", text: $model.verifyEmail).textContentType(.emailAddress)
+                            }.id(AuthValidationField.email)
+                            if model.mode == .signUp {
+                                AuthFormField(label: "Verify email", error: model.fieldErrors[.verifyEmail]) {
+                                    TextField("jane@example.com", text: $model.verifyEmail).textContentType(
+                                        .emailAddress
+                                    )
                                     .authEmailInput().focused($focusedField, equals: .verifyEmail).submitLabel(.next)
                                     .onSubmit { focusedField = .password }
-                            }.id(AuthValidationField.verifyEmail)
-                        }
-                        AuthFormField(label: "Password", error: model.fieldErrors[.password]) {
-                            SecureField("8–128 characters", text: $model.password).textContentType(
-                                model.mode == .login ? .password : .newPassword
-                            ).focused($focusedField, equals: .password).submitLabel(model.mode == .signUp ? .next : .go)
+                                }.id(AuthValidationField.verifyEmail)
+                            }
+                            AuthFormField(label: "Password", error: model.fieldErrors[.password]) {
+                                SecureField("8–128 characters", text: $model.password).textContentType(
+                                    model.mode == .login ? .password : .newPassword
+                                ).focused($focusedField, equals: .password).submitLabel(
+                                    model.mode == .signUp ? .next : .go
+                                )
                                 .onSubmit {
                                     if model.mode == .signUp { focusedField = .verifyPassword } else { submit() }
                                 }
                                 .onKeyPress(.tab, phases: .down) { handleLastFieldTab($0, field: .password) }
-                        }.id(AuthValidationField.password)
-                        if model.mode == .signUp {
-                            AuthFormField(label: "Verify password", error: model.fieldErrors[.verifyPassword]) {
-                                SecureField("8–128 characters", text: $model.verifyPassword).textContentType(
-                                    .newPassword
-                                )
-                                .focused($focusedField, equals: .verifyPassword).submitLabel(.go).onSubmit(submit)
-                                .onKeyPress(.tab, phases: .down) { handleLastFieldTab($0, field: .verifyPassword) }
-                            }.id(AuthValidationField.verifyPassword)
+                            }.id(AuthValidationField.password)
+                            if model.mode == .signUp {
+                                AuthFormField(label: "Verify password", error: model.fieldErrors[.verifyPassword]) {
+                                    SecureField("8–128 characters", text: $model.verifyPassword).textContentType(
+                                        .newPassword
+                                    )
+                                    .focused($focusedField, equals: .verifyPassword).submitLabel(.go).onSubmit(submit)
+                                    .onKeyPress(.tab, phases: .down) { handleLastFieldTab($0, field: .verifyPassword) }
+                                }.id(AuthValidationField.verifyPassword)
+                            }
                         }
+                        AuthSubmitButton(
+                            title: model.mode.title, isLoading: model.isSubmitting, focused: $submitFocused,
+                            action: submit
+                        ).id(ScrollTarget.submit)
                     }
-                    AuthSubmitButton(
-                        title: model.mode.title, isLoading: model.isSubmitting, focused: $submitFocused, action: submit
-                    ).id(ScrollTarget.submit)
                 }.frame(maxWidth: 420).padding(32).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(initialFocus == nil ? .top : .bottom)

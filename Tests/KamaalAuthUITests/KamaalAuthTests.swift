@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import KamaalAuthClient
 import Testing
@@ -8,6 +9,93 @@ import Testing
 @Suite("KamaalAuth Tests", .timeLimit(.minutes(1)))
 @MainActor
 struct KamaalAuthTests {
+    @Test
+    func `Cancelling Apple authorization does not show a failure`() {
+        #expect(!AppleButton.shouldShowFailure(ASAuthorizationError(.canceled)))
+        #expect(AppleButton.shouldShowFailure(ASAuthorizationError(.failed)))
+    }
+
+    @Test
+    func `The signed out flow discovers methods once and supports legacy servers`() async {
+        let client = SessionRestoreClient(hasValidCredentials: false)
+        client.policy = .failure(.init(status: 404))
+        let auth = KamaalAuth(
+            client: client, configuration: .init(appName: "App", storageNamespace: UUID().uuidString),
+            cachedSessionStore: CachedUserSessionStoreSpy())
+
+        #expect(client.policyRequests == 0)
+        await auth.loadSignInMethodsIfNeeded()
+        await auth.loadSignInMethodsIfNeeded()
+
+        #expect(client.policyRequests == 1)
+        #expect(auth.allowedSignInMethods == [.email])
+    }
+
+    @Test
+    func `A rejection supplies Apple directly and clears the old session without discovery`() async {
+        let client = SessionRestoreClient()
+        let cache = CachedUserSessionStoreSpy(
+            cachedSession: CachedUserSession(
+                session: UserSession(name: "Jane", email: "jane@example.com", expiresAt: .distantFuture), cachedAt: .now
+            ))
+        let config = KamaalAuthConfiguration(appName: "App", storageNamespace: #function)
+        let auth = KamaalAuth(client: client, configuration: config, cachedSessionStore: cache)
+        client.policy = .success([.apple])
+
+        await yield(until: { auth.isLoggedIn })
+        await auth.loadSignInMethodsIfNeeded()
+        #expect(auth.isLoggedIn)
+        #expect(client.policyRequests == 0)
+
+        client.rejections.continuation.yield([.apple])
+        await yield(until: { auth.requiresSignInAgain })
+        #expect(auth.requiresSignInAgain)
+        #expect(!auth.isLoggedIn)
+        #expect(cache.cachedSession == nil)
+        #expect(client.policyRequests == 0)
+
+        await auth.loadSignInMethodsIfNeeded()
+        #expect(auth.allowedSignInMethods == [.apple])
+        #expect(client.policyRequests == 0)
+
+        let offline = SessionRestoreClient(hasValidCredentials: false)
+        offline.policy = .failure(.init(status: 503))
+        let restored = KamaalAuth(client: offline, configuration: config, cachedSessionStore: cache)
+        await restored.loadSignInMethodsIfNeeded()
+        #expect(restored.allowedSignInMethods == [.apple])
+        #expect(offline.policyRequests == 0)
+    }
+
+    @Test
+    func `A rejection without methods triggers one discovery request`() async {
+        let client = SessionRestoreClient(hasValidCredentials: false)
+        client.policy = .success([.apple])
+        let auth = KamaalAuth(
+            client: client, configuration: .init(appName: "App", storageNamespace: UUID().uuidString),
+            cachedSessionStore: CachedUserSessionStoreSpy())
+
+        client.rejections.continuation.yield([])
+        await yield(until: { auth.requiresSignInAgain })
+        await auth.loadSignInMethodsIfNeeded()
+        await auth.loadSignInMethodsIfNeeded()
+
+        #expect(auth.allowedSignInMethods == [.apple])
+        #expect(client.policyRequests == 1)
+    }
+
+    @Test
+    func `Restores Apple sessions when only Apple is allowed`() async {
+        let session = AuthSession(
+            id: "id", name: "Jane", email: "jane@example.com", emailVerified: true, createdAt: .now,
+            expiresAt: .distantFuture, signInMethod: .apple)
+        let client = PreviewKamaalAuthClient(methods: [.apple], hasValidCredentials: true, session: session)
+        let auth = KamaalAuth(
+            client: client, configuration: .init(appName: "App", storageNamespace: UUID().uuidString),
+            cachedSessionStore: CachedUserSessionStoreSpy())
+        await yield(until: { !auth.initiallyValidatingToken })
+        #expect(auth.session?.signInMethod == .apple)
+    }
+
     @Test
     func `Does not validate when credentials are missing`() {
         let auth = KamaalAuth(
@@ -312,14 +400,27 @@ struct KamaalAuthTests {
 
 @MainActor
 private final class SessionRestoreClient: KamaalAuthClient {
-    nonisolated let hasValidCredentials = true
+    nonisolated let hasValidCredentials: Bool
+    nonisolated let rejections = AsyncStream<[SignInMethod]>.makeStream()
+    nonisolated var policyRejections: AsyncStream<[SignInMethod]> { rejections.stream }
+    private(set) var policyRequests = 0
+    var policy: AuthRequestOutcome<[SignInMethod]> = .success([.email])
     private let initialFailures: Int
     private(set) var sessionRequests = 0
     private(set) var signInRequests = 0
     private var retry: CheckedContinuation<Result<AuthSession, SessionErrors>, Never>?
     var hasPendingRetry: Bool { retry != nil }
 
-    init(initialFailures: Int = 4) { self.initialFailures = initialFailures }
+    init(initialFailures: Int = 4, hasValidCredentials: Bool = true) {
+        self.initialFailures = initialFailures
+        self.hasValidCredentials = hasValidCredentials
+    }
+
+    @MainActor
+    func signInMethods() async -> AuthRequestOutcome<[SignInMethod]> {
+        policyRequests += 1
+        return policy
+    }
 
     @MainActor
     func session() async -> Result<AuthSession, SessionErrors> {
