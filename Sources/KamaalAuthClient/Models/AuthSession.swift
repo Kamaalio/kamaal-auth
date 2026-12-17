@@ -11,6 +11,7 @@ import KamaalAuthCore
 /// Fields the package does not model are preserved verbatim in ``extras``, so an app can carry its own per-user state
 /// (a preferred currency, a feature flag) through the shared session without this package knowing about it.
 public struct AuthSession: Hashable, Codable, Sendable, Expirable {
+    public let signInMethod: SignInMethod?
     public let id: String
     public let name: String
     public let email: String
@@ -26,8 +27,9 @@ public struct AuthSession: Hashable, Codable, Sendable, Expirable {
         emailVerified: Bool,
         createdAt: Date,
         expiresAt: Date,
-        extras: [String: AuthJSONValue] = [:]
+        signInMethod: SignInMethod? = nil, extras: [String: AuthJSONValue] = [:]
     ) {
+        self.signInMethod = signInMethod
         self.id = id
         self.name = name
         self.email = email

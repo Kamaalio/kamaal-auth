@@ -2,6 +2,8 @@ import { createRoute, type SchemaOrReference } from '@kamaalio/hono-standard-ope
 import type { MiddlewareHandler } from 'hono';
 
 import {
+  AppleSignInSchema,
+  MethodsSchema,
   AUTH_OPENAPI_TAG,
   AUTH_ROUTE_PATHS,
   AuthenticationHeaders,
@@ -133,6 +135,28 @@ export function buildAuthRoutes<
     },
   });
 
+  const methods = createRoute({
+    method: 'get',
+    path: AUTH_ROUTE_PATHS.methods,
+    tags,
+    summary: 'Allowed sign-in methods',
+    responses: {
+      [STATUS_CODES.OK]: {
+        description: 'Current sign-in policy',
+        content: { [MIME_TYPES.JSON]: { schema: MethodsSchema } },
+      },
+    },
+  });
+
+  const apple = createRoute({
+    method: 'post',
+    path: AUTH_ROUTE_PATHS.apple,
+    tags,
+    summary: 'Sign in with Apple',
+    request: { body: { content: { [MIME_TYPES.JSON]: { schema: AppleSignInSchema } } } },
+    responses: signIn.responses,
+  });
+
   const signOut = createRoute({
     method: 'post',
     path: AUTH_ROUTE_PATHS.signOut,
@@ -204,5 +228,5 @@ export function buildAuthRoutes<
     },
   });
 
-  return { signUp, signIn, signOut, session, token };
+  return { methods, apple, signUp, signIn, signOut, session, token };
 }

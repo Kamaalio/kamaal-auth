@@ -22,6 +22,9 @@
     "Couldn't request a verification link. Try again." : {
 
     },
+    "Couldn’t sign in with Apple. Try again." : {
+
+    },
     "Create an account to get started." : {
 
     },
@@ -95,6 +98,9 @@
 
     },
     "Your account was authenticated, but the session could not be loaded. Please try again." : {
+
+    },
+    "Your previous sign-in method is no longer available. Sign in again to continue." : {
 
     },
     "Your sign-in details could not be saved. Please try again." : {

@@ -1,6 +1,7 @@
 import { type JWTPayload, type JWTVerifyGetKey, createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 
+import { MethodSchema, type SignInMethod } from './methods.js';
 import type { AuthConfig } from './config.js';
 import { AUTH_EVENTS } from './logging/index.js';
 import { STATUS_CODES } from './constants.js';
@@ -10,7 +11,7 @@ import type { JsonValue } from './json-value.js';
 import { bearerTokenFrom, describeErrorKind, getCredentialKind, toISO8601String } from './utils/index.js';
 
 export interface AuthSessionResponse<TExtras = Record<string, JsonValue>> {
-  session: { expires_at: string; created_at: string; updated_at: string };
+  session: { sign_in_method?: SignInMethod; expires_at: string; created_at: string; updated_at: string };
   user: {
     id: string;
     created_at: string;
@@ -29,6 +30,7 @@ export interface AuthSessionResponse<TExtras = Record<string, JsonValue>> {
  */
 const AuthJWTPayloadSchema = z
   .object({
+    signInMethod: MethodSchema.optional(),
     sub: z.string(),
     email: z.email(),
     name: z.string(),
@@ -132,6 +134,7 @@ async function resolveSessionFromJwt(
 
   return {
     session: {
+      ...(claims.signInMethod && { sign_in_method: claims.signInMethod }),
       expires_at: fromEpochSeconds(claims.sessionExpiresAt ?? payload.exp ?? nowInSeconds),
       created_at: fromEpochSeconds(claims.sessionCreatedAt ?? payload.iat ?? nowInSeconds),
       updated_at: fromEpochSeconds(claims.sessionUpdatedAt ?? payload.iat ?? nowInSeconds),
@@ -185,6 +188,7 @@ async function resolveSessionFromHook(
 
   return {
     session: {
+      ...(session.signInMethod && { sign_in_method: session.signInMethod }),
       expires_at: toISO8601String(session.expiresAt),
       created_at: toISO8601String(session.createdAt),
       updated_at: toISO8601String(session.updatedAt),

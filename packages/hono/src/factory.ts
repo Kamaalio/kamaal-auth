@@ -221,6 +221,19 @@ export function createAuthModule<
 
   router.get(AUTH_ROUTE_PATHS.jwks, async c => engine.jwks(await hookContext(c)));
 
+  router.openapi(routes.methods, c => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ allowed_sign_in_methods: engine.methods }, STATUS_CODES.OK);
+  });
+
+  router.openapi(routes.apple, async c => {
+    const hookCtx = await hookContext(c);
+    const input = c.req.valid('json');
+    const payload = unwrap(await engine.apple(hookCtx, input));
+
+    return jsonResponse(c, payload);
+  });
+
   router.openapi(routes.signUp, async c => {
     const hookCtx = await hookContext(c);
     const input = c.req.valid('json');

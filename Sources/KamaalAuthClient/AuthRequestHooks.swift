@@ -35,17 +35,20 @@ public struct SignUpPayload: Hashable, Sendable {
 public struct AuthRequestFailure: Sendable {
     public let status: Int
     public let code: String?
+    public let allowedSignInMethods: [SignInMethod]
     public let validations: [AuthValidationIssue]
     public let cause: (any Error)?
 
     public init(
         status: Int,
         code: String? = nil,
+        allowedSignInMethods: [SignInMethod] = [],
         validations: [AuthValidationIssue] = [],
         cause: (any Error)? = nil
     ) {
         self.status = status
         self.code = code
+        self.allowedSignInMethods = allowedSignInMethods
         self.validations = validations
         self.cause = cause
     }
@@ -75,6 +78,8 @@ public enum AuthRequestOutcome<Value: Sendable>: Sendable {
 /// What stays here is everything worth sharing: credential storage, the refresh policy, expiry rules, session
 /// modelling, and error semantics.
 public protocol AuthRequestHooks: Sendable {
+    func signInMethods() async -> AuthRequestOutcome<[SignInMethod]>
+    func signInWithApple(_ payload: AppleSignInPayload) async -> AuthRequestOutcome<AuthCredentialHeaders>
     func signUp(_ payload: SignUpPayload) async -> AuthRequestOutcome<AuthCredentialHeaders>
 
     func signUpOutcome(_ payload: SignUpPayload) async -> AuthRequestOutcome<SignUpRequestSuccess>

@@ -29,13 +29,22 @@ export const DEFAULT_REQUEST_ID_HEADER_NAME = 'Request-Id';
  * change on both sides.
  */
 export const AUTH_HEADER_NAMES = {
+  error: 'x-auth-error',
+  allowedSignInMethods: 'x-allowed-sign-in-methods',
   authToken: 'set-auth-token',
   authTokenExpiry: 'set-auth-token-expiry',
   sessionToken: 'set-session-token',
   sessionUpdateAge: 'set-session-update-age',
 } as const;
 
+export const AUTH_ERROR_CODES = {
+  signInMethodNotAllowed: 'SIGN_IN_METHOD_NOT_ALLOWED',
+  invalidAppleToken: 'INVALID_APPLE_TOKEN',
+} as const;
+
 export const AUTH_ROUTE_PATHS = {
+  methods: '/sign-in-methods',
+  apple: '/sign-in/apple',
   signUp: '/sign-up/email',
   signIn: '/sign-in/email',
   signOut: '/sign-out',

@@ -62,6 +62,27 @@ private func intercept(
 
 @Suite("Authorization middleware")
 struct AuthorizationMiddlewareTests {
+    @Test(.timeLimit(.minutes(1)))
+    func `Signals a policy rejection on a protected request`() async throws {
+        let store = InMemoryCredentialsStore()
+        try storeCredentials(in: store)
+        let provider = makeProvider(store: store)
+        let client = KamaalAuthClientImpl(hooks: MockAuthRequestHooks(), tokenProvider: provider)
+        let middleware = AuthorizationMiddleware(tokenProvider: provider)
+        let header = try #require(HTTPField.Name(AuthHeaderNames.error))
+        let methods = try #require(HTTPField.Name(AuthHeaderNames.allowedSignInMethods))
+        let request = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/cards")
+        _ = try await middleware.intercept(request, body: nil, baseURL: baseURL, operationID: "cards") { _, _, _ in
+            var response = HTTPResponse(status: .unauthorized)
+            response.headerFields[header] = AuthErrorCode.signInMethodNotAllowed.rawValue
+            response.headerFields[methods] = [SignInMethod.email, .apple].map(\.rawValue).joined(separator: ", ")
+            return (response, nil)
+        }
+        var events = client.policyRejections.makeAsyncIterator()
+        let received = await events.next()
+        #expect(received == [.email, .apple])
+    }
+
     @Test("Attaches the stored JWT as a bearer token")
     func attachesStoredToken() async throws {
         let store = InMemoryCredentialsStore()

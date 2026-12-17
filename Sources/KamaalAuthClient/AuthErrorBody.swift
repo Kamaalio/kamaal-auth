@@ -16,6 +16,12 @@ public struct AuthErrorBody: Decodable, Sendable {
 
     public struct Context: Decodable, Sendable {
         public let validations: [Issue]?
+        public let allowedSignInMethods: [String]?
+
+        private enum CodingKeys: String, CodingKey {
+            case validations
+            case allowedSignInMethods = "allowed_sign_in_methods"
+        }
     }
 
     public struct Issue: Decodable, Sendable {
@@ -43,7 +49,12 @@ public struct AuthErrorBody: Decodable, Sendable {
     public static func failure(status: Int, body: Data?) -> AuthRequestFailure {
         guard let body, let decoded = decode(from: body) else { return AuthRequestFailure(status: status) }
 
-        return AuthRequestFailure(status: status, code: decoded.code, validations: decoded.validationIssues)
+        return AuthRequestFailure(
+            status: status,
+            code: decoded.code,
+            allowedSignInMethods: decoded.context?.allowedSignInMethods?.compactMap(SignInMethod.init(rawValue:)) ?? [],
+            validations: decoded.validationIssues
+        )
     }
 
     private static func pathComponent(from value: AuthJSONValue) -> String? {

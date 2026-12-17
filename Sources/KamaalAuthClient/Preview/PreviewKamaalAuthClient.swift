@@ -19,15 +19,18 @@ public enum PreviewAuthOutcome: Sendable {
 
 /// A client for SwiftUI previews and UI tests that performs no requests and never touches the Keychain.
 public struct PreviewKamaalAuthClient: KamaalAuthClient {
+    private let methods: [SignInMethod]
     public let outcome: PreviewAuthOutcome
     public let hasValidCredentials: Bool
     public let previewSession: AuthSession
 
     public init(
+        methods: [SignInMethod] = [.email],
         outcome: PreviewAuthOutcome = .success,
         hasValidCredentials: Bool = false,
         session: AuthSession = PreviewKamaalAuthClient.sampleSession
     ) {
+        self.methods = methods
         self.outcome = outcome
         self.hasValidCredentials = hasValidCredentials
         previewSession = session
@@ -41,6 +44,8 @@ public struct PreviewKamaalAuthClient: KamaalAuthClient {
         createdAt: .now,
         expiresAt: .distantFuture,
     )
+
+    public func signInMethods() async -> AuthRequestOutcome<[SignInMethod]> { .success(methods) }
 
     public func validAuthToken() async -> String? {
         hasValidCredentials ? "preview.auth.token" : nil

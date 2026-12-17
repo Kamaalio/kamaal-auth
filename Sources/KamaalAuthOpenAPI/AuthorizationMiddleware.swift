@@ -6,6 +6,7 @@
 import Foundation
 import HTTPTypes
 import KamaalAuthClient
+import KamaalAuthCore
 import KamaalLogger
 import OpenAPIRuntime
 
@@ -40,6 +41,17 @@ public struct AuthorizationMiddleware: ClientMiddleware {
         authenticated.headerFields[.authorization] = "Bearer \(authToken)"
         logger.info("Attached authentication credential; credential=jwt; operationID=\(operationID)")
 
-        return try await next(authenticated, body, baseURL)
+        let (response, responseBody) = try await next(authenticated, body, baseURL)
+        if response.status == .unauthorized, let header = HTTPField.Name(AuthHeaderNames.error),
+            tokenProvider.credentials()?.authToken == authToken
+        {
+            let methods = HTTPField.Name(AuthHeaderNames.allowedSignInMethods)
+                .flatMap { response.headerFields[$0] }?
+                .split(separator: ",")
+                .compactMap { SignInMethod(rawValue: $0.trimmingCharacters(in: .whitespaces)) }
+            tokenProvider.checkPolicy(response.headerFields[header], methods: methods ?? [])
+        }
+
+        return (response, responseBody)
     }
 }

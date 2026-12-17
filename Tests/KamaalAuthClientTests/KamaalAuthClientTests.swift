@@ -51,6 +51,15 @@ private func sampleSession(expiresAt: Date = .distantFuture) -> AuthSession {
     )
 }
 
+@Test
+func `Apple uses the shared credential store and clears it on policy rejection`() async throws {
+    let hooks = MockAuthRequestHooks().stub(.apple, with: .success(MockAuthRequestHooks.credentials()))
+    let (client, store) = makeClient(hooks: hooks)
+    try await client.signInWithApple(.init(identityToken: "token", nonce: "test")).get()
+    #expect(try store.credentials(forKey: credentialsKey)?.sessionToken == "session-token")
+    await client.clearLocalCredentials()
+    #expect(try store.credentials(forKey: credentialsKey) == nil)
+}
 @Suite("Sign up")
 struct SignUpTests {
     @Test("Persists the credentials the hook returned")
@@ -496,6 +505,17 @@ struct CredentialHeadersTests {
 
 @Suite("Error body")
 struct ErrorBodyTests {
+    @Test
+    func `Decodes the allowed methods from a policy rejection`() throws {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "code": AuthErrorCode.signInMethodNotAllowed.rawValue,
+            "context": ["allowed_sign_in_methods": [SignInMethod.apple.rawValue]],
+        ])
+        let failure = AuthErrorBody.failure(status: 401, body: body)
+
+        #expect(failure.allowedSignInMethods == [.apple])
+    }
+
     @Test("Extracts the code and field-level validations")
     func extractsValidations() {
         let body = Data(

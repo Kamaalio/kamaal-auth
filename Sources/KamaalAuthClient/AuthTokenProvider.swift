@@ -15,6 +15,7 @@ private let logger = KamaalLogger(from: AuthTokenProvider.self)
 /// built from hooks that themselves run through that middleware would be circular; a provider depends only on the
 /// credentials store and a way to mint a token from a session token, so it can be built first.
 public struct AuthTokenProvider: Sendable {
+    package let rejections = AsyncStream<[SignInMethod]>.makeStream(bufferingPolicy: .bufferingNewest(1))
     private let store: any CredentialsStore
     private let key: String
     private let issueToken: @Sendable () async -> AuthRequestOutcome<AuthCredentialHeaders>
@@ -50,7 +51,7 @@ public struct AuthTokenProvider: Sendable {
         guard let credentials = storedCredentials() else { return .success(nil) }
 
         guard !credentials.sessionHasExpired else {
-            deleteCredentials(reason: "session_expired")
+            deleteCredentials(reason: .sessionExpired)
 
             return .success(nil)
         }
@@ -102,10 +103,11 @@ public struct AuthTokenProvider: Sendable {
 
             return .success(())
         case .failure(let failure):
+            checkPolicy(failure.code, methods: failure.allowedSignInMethods)
             guard failure.status == 401 || failure.status == 404 else {
                 return .failure(.unknown(status: failure.status, payload: failure.code, cause: failure.cause))
             }
-            deleteCredentials(reason: "refresh_rejected")
+            deleteCredentials(reason: .refreshRejected)
 
             return .failure(.unauthorized)
         }
@@ -135,10 +137,25 @@ public struct AuthTokenProvider: Sendable {
         }
     }
 
-    func deleteCredentials(reason: String) {
+    package func checkPolicy(_ code: String?, methods: [SignInMethod]) {
+        guard code == AuthErrorCode.signInMethodNotAllowed.rawValue else { return }
+
+        rejections.continuation.yield(methods)
+    }
+
+    enum CredentialDeletionReason: String {
+        case policyChanged = "policy_changed"
+        case signingIn = "signing_in"
+        case signedOut = "signed_out"
+        case sessionExpired = "session_expired"
+        case sessionRejected = "session_rejected"
+        case refreshRejected = "refresh_rejected"
+    }
+
+    func deleteCredentials(reason: CredentialDeletionReason) {
         do {
             try store.delete(forKey: key)
-            logger.info("Cleared authentication credentials; reason=\(reason)")
+            logger.info("Cleared authentication credentials; reason=\(reason.rawValue)")
         } catch {
             logger.error("Couldn't clear the credentials; reason=\(error)")
         }

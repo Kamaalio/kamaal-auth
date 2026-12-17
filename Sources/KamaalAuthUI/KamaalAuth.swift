@@ -15,6 +15,13 @@ private let logger = KamaalLogger(from: KamaalAuth.self)
 @MainActor
 @Observable
 public final class KamaalAuth {
+    public private(set) var allowedSignInMethods: [SignInMethod] = [.email]
+    public private(set) var requiresSignInAgain = false
+    private(set) var needsSignInMethods = true
+    private var policyKey: String { configuration.storageNamespace + ".signInMethods" }
+    @ObservationIgnored private var policyAttempt: UUID?
+    @ObservationIgnored private var observer: Task<Void, Never>?
+
     private let client: KamaalAuthClient
     private let waitBeforeSessionRetry: @MainActor (Duration) async -> Void
 
@@ -59,10 +66,88 @@ public final class KamaalAuth {
         let hasCredentials = client.hasValidCredentials
         initiallyValidatingToken = hasCredentials
         currentSessionState = hasCredentials ? .validatingCredentials : .unauthenticated
+        if let cached = UserDefaults.standard.stringArray(forKey: policyKey)?.compactMap(SignInMethod.init(rawValue:)),
+            !cached.isEmpty
+        {
+            allowedSignInMethods = cached
+            needsSignInMethods = false
+        }
+
+        let events = client.policyRejections
+        observer = Task { [weak self] in
+            for await methods in events {
+                guard let self else { return }
+                await self.invalidateSession(allowedMethods: methods)
+            }
+        }
+
         if hasCredentials {
             let attempt = UUID()
             sessionRestoreAttempt = attempt
             Task { await restoreSession(attempt: attempt, retryDelaysInMilliseconds: [500, 1_000, 2_000]) }
+        }
+    }
+
+    deinit { observer?.cancel() }
+
+    /// Loads the available methods once when presenting the signed-out flow.
+    public func loadSignInMethodsIfNeeded() async {
+        guard !isLoggedIn, !initiallyValidatingToken, !canRetrySessionRestore, needsSignInMethods,
+            policyAttempt == nil
+        else { return }
+
+        let attempt = UUID()
+        policyAttempt = attempt
+        let outcome = await client.signInMethods()
+        guard policyAttempt == attempt else { return }
+        policyAttempt = nil
+        needsSignInMethods = false
+
+        let methods: [SignInMethod]
+        switch outcome {
+        case .success(let values) where !values.isEmpty: methods = values
+        case .failure(let error) where error.status == 404 && UserDefaults.standard.object(forKey: policyKey) == nil:
+            methods = [.email]
+        default: return
+        }
+
+        rememberSignInMethods(methods)
+    }
+
+    private func rememberSignInMethods(_ methods: [SignInMethod]) {
+        allowedSignInMethods = methods
+        needsSignInMethods = false
+        UserDefaults.standard.set(methods.map(\.rawValue), forKey: policyKey)
+    }
+
+    private func invalidateSession(allowedMethods: [SignInMethod]) async {
+        if !allowedMethods.isEmpty {
+            policyAttempt = nil
+            rememberSignInMethods(allowedMethods)
+        } else if !requiresSignInAgain {
+            // The rejection invalidates the previously cached policy.
+            UserDefaults.standard.removeObject(forKey: policyKey)
+            needsSignInMethods = true
+        }
+        guard !requiresSignInAgain else { return }
+
+        requiresSignInAgain = true
+        sessionRestoreAttempt = nil
+        session = nil
+        initiallyValidatingToken = false
+        canRetrySessionRestore = false
+        cachedSessionStore.cachedSession = nil
+        setSessionState(.unauthenticated)
+        await client.clearLocalCredentials()
+    }
+
+    public func signInWithApple(_ payload: AppleSignInPayload) async -> Result<Void, KamaalAuthOperationError> {
+        guard allowedSignInMethods.contains(.apple) else { return .failure(.sessionUnavailable) }
+
+        switch await client.signInWithApple(payload) {
+        case .success: return await completeAuthSuccess(operation: "Apple sign in")
+        case .failure(.credentialsUnavailable): return .failure(.credentialsUnavailable)
+        case .failure: return .failure(.serverUnavailable)
         }
     }
 
@@ -108,6 +193,7 @@ public final class KamaalAuth {
     ///   let result = await auth.signIn(email: "jane@example.com", password: "Password123!")
     ///   ```
     public func signIn(email: String, password: String) async -> Result<Void, KamaalAuthOperationError> {
+        guard allowedSignInMethods.contains(.email) else { return .failure(.sessionUnavailable) }
         let validationIssues = KamaalAuthValidator.signInIssues(email: email, password: password)
         guard validationIssues.isEmpty else { return .failure(.validation(validationIssues)) }
         switch await client.signIn(with: SignInPayload(email: email, password: password)) {
@@ -141,6 +227,7 @@ public final class KamaalAuth {
     public func signUpOutcome(
         name: String, email: String, password: String
     ) async -> Result<SignUpOutcome, KamaalAuthOperationError> {
+        guard allowedSignInMethods.contains(.email) else { return .failure(.sessionUnavailable) }
         let validationIssues = KamaalAuthValidator.signUpIssues(name: name, email: email, password: password)
         guard validationIssues.isEmpty else { return .failure(.validation(validationIssues)) }
         switch await client.signUpOutcome(with: SignUpPayload(email: email, password: password, name: name)) {
@@ -273,6 +360,8 @@ public final class KamaalAuth {
     }
 
     private func setSession(_ session: UserSession) {
+        policyAttempt = nil
+        requiresSignInAgain = false
         sessionRestoreAttempt = nil
         initiallyValidatingToken = false
         canRetrySessionRestore = false

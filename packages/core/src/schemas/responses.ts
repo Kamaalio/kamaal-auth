@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MethodSchema } from '../methods.js';
 const ApiCommonDatetimeSchema = z.iso.datetime({ offset: true });
 
 /**
@@ -16,6 +17,7 @@ const EXAMPLE_USER = {
 } as const;
 
 const SESSION_FIELD_SCHEMAS = {
+  sign_in_method: MethodSchema.optional(),
   expires_at: ApiCommonDatetimeSchema.meta({
     description: 'Session expiration timestamp',
     example: '2025-10-12T12:08:28.382Z',

@@ -3,7 +3,15 @@ import { StandardOpenAPIHono } from '@kamaalio/hono-standard-openapi';
 import { z } from 'zod';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { AUTH_HEADER_NAMES, parseCredentialHeaders, type JsonValue } from '@kamaalio/kamaal-auth-core';
+import {
+  AUTH_ROUTE_PATHS,
+  STATUS_CODES,
+  SignInMethod,
+  AUTH_ERROR_CODES,
+  AUTH_HEADER_NAMES,
+  parseCredentialHeaders,
+  type JsonValue,
+} from '@kamaalio/kamaal-auth-core';
 import { SESSION_COOKIE_NAME, createInMemoryAuth, type InMemoryAuth } from '@kamaalio/kamaal-auth-core/testing';
 
 import type { AuthHonoEnv } from './env.js';
@@ -54,6 +62,41 @@ function jsonInit(body: JsonValue, headers?: Record<string, string>): RequestIni
 async function signUp(harness: Harness, body: JsonValue = SIGN_UP_BODY): Promise<Response> {
   return harness.request('/sign-up/email', jsonInit(body));
 }
+
+describe('sign-in policy', () => {
+  it('defaults to email and prevents Apple sign-in', async () => {
+    const harness = await createHarness();
+    const response = await harness.request(AUTH_ROUTE_PATHS.methods);
+    expect(await response.json()).toEqual({ allowed_sign_in_methods: [SignInMethod.Email] });
+
+    const denied = await harness.request(
+      AUTH_ROUTE_PATHS.apple,
+      jsonInit({ identity_token: 'invalid', nonce: 'a'.repeat(32) }),
+    );
+    expect(denied.status).toBe(STATUS_CODES.UNAUTHORIZED);
+    expect(denied.headers.get(AUTH_HEADER_NAMES.error)).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
+  });
+
+  it('advertises both methods and rejects forged Apple credentials before invoking the adapter', async () => {
+    const signInWithApple = vi.fn();
+    const allowedSignInMethods = [SignInMethod.Email, SignInMethod.Apple];
+    const harness = await createHarness(auth => ({
+      hooks: { ...auth.hooks, signInWithApple },
+      config: { ...auth.config, allowedSignInMethods, appleAudiences: ['com.example.app'] },
+    }));
+    expect(await (await harness.request(AUTH_ROUTE_PATHS.methods)).json()).toEqual({
+      allowed_sign_in_methods: allowedSignInMethods,
+    });
+    expect((await signUp(harness)).status).toBe(201);
+
+    const denied = await harness.request(
+      AUTH_ROUTE_PATHS.apple,
+      jsonInit({ identity_token: 'invalid', nonce: 'a'.repeat(32) }),
+    );
+    expect(denied.status).toBe(STATUS_CODES.UNAUTHORIZED);
+    expect(signInWithApple).not.toHaveBeenCalled();
+  });
+});
 
 describe('sign up', () => {
   it('creates an account and returns 201 with the user', async () => {
