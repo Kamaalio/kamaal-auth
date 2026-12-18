@@ -25,9 +25,13 @@ A web redirect, Services ID and private signing key are unnecessary for this ver
    from the server operation that authenticated the user. Never infer the method from the user’s linked accounts.
 2. Return the stored method from `getSession` and include it as the signed `signInMethod` JWT claim on
    issuance and refresh. Use the same session credential for `getSession` and `issueToken`.
-   Email-only servers accept legacy sessions and JWTs without a method, whether email is the default or
-   explicitly configured. Enabling Apple requires a method even when email remains available. Deploy the
-   issuer change first so newly issued tokens include the claim.
+   Omitted or empty configuration defaults to email. Email-only servers accept missing or null legacy
+   methods. Omit the claim when the session has no method.
+   The sign-up and sign-in hooks receive the allowed set as their third argument. For a mixed policy,
+   persist that set as `signInMethods` at sign-in. Return it on the session
+   from `getSession` and copy it into the signed JWT. Never rebuild it from current settings during refresh.
+   Core compares sets regardless of order. Adding or removing a method requires a new login. Without a
+   stored set, a marked session is treated as having been issued under its method alone.
 3. Implement `hooks.signInWithApple(context, identity)`. Core checks the signature, issuer, audience,
    expiration and SHA-256 nonce [before passing the identity to the hook](https://developer.apple.com/documentation/signinwithapple/verifying-a-user).
    Allow the server to fetch keys from `https://appleid.apple.com/auth/keys`.
@@ -55,7 +59,7 @@ const config = {
 ```
 
 Use both methods in staging first. In production, omit `allowedSignInMethods` to keep email as the default.
-An empty list is invalid. Enabling Apple requires both a nonempty audience list and an Apple hook.
+Enabling Apple requires both a nonempty audience list and an Apple hook.
 
 ## 4. Connect the Swift app
 
