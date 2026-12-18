@@ -178,7 +178,9 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   const methods = [
     ...new Set(
       MethodsSchema.parse({
-        allowed_sign_in_methods: config.allowedSignInMethods ?? [SignInMethod.Email],
+        allowed_sign_in_methods: config.allowedSignInMethods?.length
+          ? config.allowedSignInMethods
+          : [SignInMethod.Email],
       }).allowed_sign_in_methods,
     ),
   ];
@@ -187,13 +189,21 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     throw new TypeError('Apple requires audiences and a signInWithApple hook');
   }
 
-  function allowsSession(method: SignInMethod | undefined): boolean {
-    // Older email-only adapters do not yet stamp the session or JWT.
+  function allowsSession(method?: SignInMethod, issued?: readonly SignInMethod[]): boolean {
+    // Legacy credentials predate mixed policies. A missing method can only represent email.
     if (method == null) {
-      return methods.length === 1 && methods[0] === SignInMethod.Email;
+      return issued == null && methods.length === 1 && methods[0] === SignInMethod.Email;
     }
 
-    return methods.includes(method);
+    if (!methods.includes(method)) {
+      return false;
+    }
+
+    if (issued == null) {
+      return methods.length === 1;
+    }
+
+    return methods.every(value => issued.includes(value)) && issued.every(value => methods.includes(value));
   }
 
   function rejected(c: AuthHookContext) {
@@ -217,7 +227,17 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   }
 
   const remoteJwks = createRemoteJWKSet(config.jwt.jwksUrl);
-  const resolverOptions: SessionResolverOptions = { hooks, config, render, remoteJwks };
+  const resolverOptions: SessionResolverOptions = {
+    hooks,
+    config,
+    render,
+    remoteJwks,
+    validatePolicy(c, method, issued) {
+      if (!allowsSession(method, issued)) {
+        throw rejected(c).error;
+      }
+    },
+  };
   const payloadSchemas = {
     signUp: options.payloadSchemas?.signUp ?? EmailPasswordSignUpSchema,
     signIn: options.payloadSchemas?.signIn ?? EmailPasswordSignInSchema,
@@ -290,9 +310,6 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     async resolveSession(c) {
       return outcomeOf(async () => {
         const session = await resolveSession(c, resolverOptions);
-        if (!allowsSession(session.session.sign_in_method)) {
-          throw rejected(c).error;
-        }
 
         return { ...session, user: await withExtras(c, session.user) };
       });
@@ -321,7 +338,7 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
         };
       }
 
-      return authenticated(c, await hooks.signInWithApple(c, identity), {
+      return authenticated(c, await hooks.signInWithApple(c, identity, methods), {
         status: STATUS_CODES.OK,
         event: AUTH_EVENTS.signInSucceeded,
         message: 'Signed in with Apple.',
@@ -334,7 +351,7 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
         return rejected(c);
       }
 
-      const result = await hooks.signUp(c, input);
+      const result = await hooks.signUp(c, input, methods);
       if (!result.ok) {
         return { ok: false, error: hookError(result.error, config, c.requestId) };
       }
@@ -369,7 +386,7 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
         return rejected(c);
       }
 
-      return authenticated(c, await hooks.signIn(c, input), {
+      return authenticated(c, await hooks.signIn(c, input, methods), {
         status: STATUS_CODES.OK,
         event: AUTH_EVENTS.signInSucceeded,
         message: 'Signed in with email and password.',
@@ -406,7 +423,7 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
         if (!lookup.value) {
           return { ok: false, error: new SessionNotFound({ requestId: c.requestId, render }) };
         }
-        if (!allowsSession(lookup.value.session.signInMethod)) {
+        if (!allowsSession(lookup.value.session.signInMethod, lookup.value.session.signInMethods)) {
           return rejected(c);
         }
       }

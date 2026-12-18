@@ -32,6 +32,8 @@ export interface AuthUser {
 
 export interface AuthSession {
   signInMethod?: SignInMethod;
+  /** Methods allowed at sign-in. Persist this set for mixed policies and copy it into every JWT. */
+  signInMethods?: readonly SignInMethod[];
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -126,14 +128,20 @@ export interface AuthHooks<
   signUp(
     c: AuthHookContext<TLocals>,
     input: TSignUpInput,
+    signInMethods?: readonly SignInMethod[],
   ): Promise<AuthHookResult<AuthenticatedResult<TUser> | VerificationRequiredResult>>;
 
   /** Atomically reject reused nonce hashes until expiresAt, then bind the session and JWT to Apple. */
   signInWithApple?(
     c: AuthHookContext<TLocals>,
     identity: AppleIdentity,
+    signInMethods?: readonly SignInMethod[],
   ): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
-  signIn(c: AuthHookContext<TLocals>, input: TSignInInput): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
+  signIn(
+    c: AuthHookContext<TLocals>,
+    input: TSignInInput,
+    signInMethods?: readonly SignInMethod[],
+  ): Promise<AuthHookResult<AuthenticatedResult<TUser>>>;
 
   /**
    * Ends the session.
