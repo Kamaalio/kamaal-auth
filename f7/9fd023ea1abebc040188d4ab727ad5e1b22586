@@ -1,0 +1,23 @@
+Sources/KamaalAuthUI/KamaalAuth.swift
+  s_36a542fd9ee456::t_55b2b28b19fab0 72,265-266
+Tests/KamaalAuthUITests/KamaalAuthTests.swift
+  s_36a542fd9ee456::t_d1e99ac4f46bd5 66-91
+docs/sign-in-with-apple.md
+  s_36a542fd9ee456::t_1ee7d4b7cb381e 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f79fd023ea1abebc040188d4ab727ad5e1b22586",
+  "prompts": {},
+  "sessions": {
+    "s_36a542fd9ee456": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28a57-4919-7871-91c9-d5f85700db7b",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
