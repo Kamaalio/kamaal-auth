@@ -69,8 +69,8 @@ public final class KamaalAuth {
         if let cached = UserDefaults.standard.stringArray(forKey: policyKey)?.compactMap(SignInMethod.init(rawValue:)),
             !cached.isEmpty
         {
+            // A previous session’s policy is only a fallback if discovery fails.
             allowedSignInMethods = cached
-            needsSignInMethods = false
         }
 
         let events = client.policyRejections
@@ -262,6 +262,8 @@ public final class KamaalAuth {
         if case .failure(let failure) = await client.signOut() {
             logger.warning("Sign out request failed; clearing the local session anyway; reason=\(failure)")
         }
+        policyAttempt = nil
+        needsSignInMethods = true
         initiallyValidatingToken = false
         session = nil
         cachedSessionStore.cachedSession = nil

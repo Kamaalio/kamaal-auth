@@ -75,7 +75,7 @@ All paths are relative to the auth base path.
 Use `AuthErrorBody.failure(status:body:)` or forward the code and `context.allowed_sign_in_methods` in
 `AuthRequestFailure`. Share one `AuthTokenProvider` between the client and `AuthorizationMiddleware`.
 Protected requests read the comma-separated `x-allowed-sign-in-methods` header without consuming the body.
-The sign-in screen only requests discovery when neither a rejection nor a valid cached policy supplies methods.
+The sign-in screen checks the server once after launch or explicit sign-out. Cached methods are an offline fallback. A rejection that supplies methods skips discovery.
 Switching forms or returning to the foreground does not trigger discovery. Custom sign-in screens can call `await auth.loadSignInMethodsIfNeeded()`
 and display a sign-in prompt when `auth.requiresSignInAgain` is true.
 

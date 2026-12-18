@@ -63,7 +63,32 @@ struct KamaalAuthTests {
         let restored = KamaalAuth(client: offline, configuration: config, cachedSessionStore: cache)
         await restored.loadSignInMethodsIfNeeded()
         #expect(restored.allowedSignInMethods == [.apple])
-        #expect(offline.policyRequests == 0)
+        #expect(offline.policyRequests == 1)
+    }
+
+    @Test
+    func `Sign out and a fresh launch recheck cached methods before presenting the form`() async {
+        let client = SessionRestoreClient(hasValidCredentials: false)
+        let config = KamaalAuthConfiguration(appName: "App", storageNamespace: UUID().uuidString)
+        let cache = CachedUserSessionStoreSpy()
+        let auth = KamaalAuth(client: client, configuration: config, cachedSessionStore: cache)
+        await auth.loadSignInMethodsIfNeeded()
+        #expect(auth.allowedSignInMethods == [.email])
+
+        client.policy = .success([.apple])
+        await auth.signOut()
+        #expect(auth.needsSignInMethods)
+        await auth.loadSignInMethodsIfNeeded()
+        await auth.loadSignInMethodsIfNeeded()
+        #expect(auth.allowedSignInMethods == [.apple])
+        #expect(client.policyRequests == 2)
+
+        client.policy = .success([.email])
+        let relaunched = KamaalAuth(client: client, configuration: config, cachedSessionStore: cache)
+        #expect(relaunched.needsSignInMethods)
+        await relaunched.loadSignInMethodsIfNeeded()
+        #expect(relaunched.allowedSignInMethods == [.email])
+        #expect(client.policyRequests == 3)
     }
 
     @Test
