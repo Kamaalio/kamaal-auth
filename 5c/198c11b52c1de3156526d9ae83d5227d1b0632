@@ -1,0 +1,36 @@
+packages/core/src/session.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 104-106,134-161
+packages/core/src/policy.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 1-31
+packages/better-auth/src/index.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 2,59
+packages/better-auth/README.md
+  s_32041dc51f08a6::t_54ad936a43a86c 17-30
+packages/core/src/hooks/types.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 128-132,178
+  s_32041dc51f08a6::t_77e22735122259 1,179
+packages/core/src/engine.test.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 271-279
+packages/core/src/engine.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 1,5,179
+packages/core/src/index.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 112-113
+packages/hono/src/tests/integration/session.integration.test.ts
+  s_32041dc51f08a6::t_54ad936a43a86c 151-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c198c11b52c1de3156526d9ae83d5227d1b0632",
+  "prompts": {},
+  "sessions": {
+    "s_32041dc51f08a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2955d-9370-73d0-8096-81c2ea6e727d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}

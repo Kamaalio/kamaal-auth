@@ -1,0 +1,30 @@
+packages/core/src/apple.ts
+  s_32041dc51f08a6::t_4ea91adfa8889b 1-40
+packages/core/src/index.ts
+  s_32041dc51f08a6::t_4ea91adfa8889b 114
+packages/core/src/methods.test.ts
+  s_32041dc51f08a6::t_4ea91adfa8889b 30-88
+packages/better-auth/README.md
+  s_32041dc51f08a6::t_4ea91adfa8889b 14,31-36
+packages/better-auth/src/index.ts
+  s_32041dc51f08a6::t_4ea91adfa8889b 7-8,23,57,197-198,200
+packages/core/src/methods.ts
+  s_32041dc51f08a6::t_4ea91adfa8889b 62,65-69
+  s_32041dc51f08a6::t_bf375d59dfda4a 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da1fc7a15041e43892aa16aa2805dc7f3364d433",
+  "prompts": {},
+  "sessions": {
+    "s_32041dc51f08a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2955d-9370-73d0-8096-81c2ea6e727d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
