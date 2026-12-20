@@ -1,86 +1,115 @@
-# kamaal-auth
+# Kamaal Auth
 
-Shared auth stack for multiple apps, so an improvement lands once instead of twice.
+Kamaal Auth provides a framework-independent authentication engine, optional server integrations and a Swift client.
+All four npm packages and the Swift package share a release version.
 
-One repo, three published artifacts:
-
-| Artifact      | Name                                                                | Consumed as                                        |
-| ------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
-| npm package   | `@kamaalio/kamaal-auth-core` (in [`packages/core/`](packages/core)) | the auth engine, with no server library of its own |
-| npm package   | `@kamaalio/kamaal-auth-hono` (in [`packages/hono/`](packages/hono)) | a mountable Hono auth router                       |
-| Swift package | `KamaalAuth` (at the repo root)                                     | `KamaalAuth`                                       |
-
-The two npm packages release in lockstep under the same semver tag used by SwiftPM.
-
-### Why the split
-
-`kamaal-auth-core` holds everything worth sharing: the hook contract, session resolution and JWT verification, the
-credential-header wire format, error-to-status mapping and the OpenAPI schemas. It expresses every operation against a
-plain `Request`, so it has no opinion about how requests reach it.
-
-`kamaal-auth-hono` is the adapter: route definitions, a session middleware, and the translation between a Hono
-`Context` and the engine. Supporting another server library means writing another adapter of about that size, not
-another auth package.
-
-A Hono app depends on `kamaal-auth-hono` alone — it re-exports everything `kamaal-auth-core` exports, so there is one
-package to add and one package to import from. Add `kamaal-auth-core` directly only if you are writing a new adapter,
-or using the engine without a server library at all.
-
-## Two things this package deliberately does not own
-
-**It does not own your database schema.** Your app defines and migrates its own `user` / `session` / `account` /
-`verification` / `jwks` tables and keeps them fully visible. Nothing here reads or writes them.
-
-**Your app owns its authentication provider.** You supply _hook functions_ implementing the auth operations, and the
-package derives its types from those signatures. `better-auth`, `drizzle-orm`, and your database driver never enter this
-package's dependency graph — which is why two apps on different `better-auth` versions can share it.
-
-`kamaal-auth-core`'s only peer dependency is `jose`. It ships its own default request/response schemas, built with
-Zod internally, but every schema-accepting option (`payloadSchemas`, `errorSchemas`, `sessionExtras`) takes any
-[Standard Schema](https://standardschema.dev) — Zod, ArkType, Valibot, or your own — so a consumer never has to
-install Zod. `kamaal-auth-hono` adds `hono` and `@kamaalio/hono-standard-openapi` as peers on top of the core
-package.
-
-For server-driven sign-in methods, see the [Sign in with Apple setup guide](docs/sign-in-with-apple.md).
+| Package                                                     | When to use it                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`@kamaalio/kamaal-auth-core`](packages/core)               | Resolve sessions, verify JWTs and enforce sign-in policy in any Request-based runtime.        |
+| [`@kamaalio/kamaal-auth-better-auth`](packages/better-auth) | Configure Better Auth and get ready-to-use hooks for email, Apple, sessions, tokens and JWKS. |
+| [`@kamaalio/kamaal-auth-hono`](packages/hono)               | Mount OpenAPI routes and protect Hono handlers with session middleware.                       |
+| [`@kamaalio/kamaal-auth-testing`](packages/testing)         | Run shared Vitest contracts against your adapters and repositories.                           |
+| [`KamaalAuth`](#swift-usage)                                | Add credential storage, networking and SwiftUI sign-in screens to a Swift app.                |
 
 ## Server usage
 
-```ts
-import { createAuthModule, defineAuthHooks } from '@kamaalio/kamaal-auth-hono';
+Hono re-exports Core. You can use either with the Better Auth adapter or supply your own
+[`AuthHooks`](packages/core/src/hooks/types.ts) with `defineAuthHooks`. Core has no dependency on Better Auth or Hono.
 
-const hooks = defineAuthHooks({
-  async signIn(c, input) {
-    /* call your better-auth instance, return { ok: true, value: { user, credentials } } */
-  },
-  async signUp(c, input) {
-    /* … */
-  },
-  async signOut(c) {
-    /* … */
-  },
-  async getSession(c) {
-    /* … */
-  },
-  async issueToken(c) {
-    /* … */
-  },
-  async jwks(c) {
-    /* … */
-  },
-});
+### Better Auth with Hono
 
-const auth = createAuthModule({
-  hooks,
-  config: {
-    basePath: '/app-api/auth',
-    trustedOrigins: ['myapp://'],
-    session: { expiresInSeconds: THIRTY_DAYS, updateAgeSeconds: ONE_DAY },
-    jwt: { issuer, audience, expiresInSeconds: SEVEN_DAYS, jwksUrl },
-  },
-});
-
-app.route('/app-api/auth', auth.router);
+```sh
+pnpm add @kamaalio/kamaal-auth-hono @kamaalio/hono-standard-openapi hono jose
+pnpm add @kamaalio/kamaal-auth-better-auth better-auth
 ```
+
+Supply a Better Auth database adapter and a server-side secret. For example, with Drizzle use
+`drizzleAdapter(db, { provider: 'pg', schema })` for PostgreSQL or
+`drizzleAdapter(db, { provider: 'sqlite', schema })` for Cloudflare D1.
+Your app owns the schema, migrations and database connection.
+
+```ts
+import { StandardOpenAPIHono } from '@kamaalio/hono-standard-openapi';
+import { createBetterAuthIntegration, type BetterAuthIntegrationOptions } from '@kamaalio/kamaal-auth-better-auth';
+import { createAuthModule, type AuthHonoEnv } from '@kamaalio/kamaal-auth-hono';
+
+export function createApp(database: BetterAuthIntegrationOptions['database'], secret: string) {
+  const app = new StandardOpenAPIHono<AuthHonoEnv>();
+  const issuer = 'https://api.example.com';
+  const basePath = '/app-api/auth';
+  const day = 86_400;
+  const { config, hooks } = createBetterAuthIntegration({
+    database,
+    secret,
+    config: {
+      basePath,
+      trustedOrigins: ['myapp://'],
+      allowedSignInMethods: ['email'],
+      session: { expiresInSeconds: 30 * day, updateAgeSeconds: day },
+      jwt: {
+        issuer,
+        audience: 'myapp',
+        expiresInSeconds: 900,
+        jwksUrl: new URL(basePath + '/jwks', issuer),
+      },
+    },
+  });
+
+  const auth = createAuthModule({ config, hooks });
+  app.route(config.basePath, auth.router);
+  return app;
+}
+```
+
+For a Worker or another runtime without Hono, install `@kamaalio/kamaal-auth-core` and `jose`.
+Pass the same `{ config, hooks }` to Core's `createAuthEngine`. Use `createAuthPolicy(config)` for standalone
+`allowsSignIn` and `allowsSession` checks. Only configure `trustedClientIpHeaders` for headers your ingress overwrites.
+
+### Migrating custom Better Auth hooks
+
+1. Add nullable text fields `signInMethod` and `signInMethods` to the Better Auth session schema and migrate the JWT plugin tables.
+2. Replace custom provider initialization, signed cookie handling, token issuance and JWKS queries with
+   `createBetterAuthIntegration`. Expose the Kamaal Auth routes and keep the provider handler private.
+3. Choose `['email']` (the default), `['apple']` or both. For Apple, set `config.appleAudiences` and pass an
+   `appleRepository` implementing Core's `AppleIdentityRepository`. The repository reserves nonces and atomically
+   creates users and accounts. Core resolves returning users by verified Apple subject, even without an email.
+   Changing the allowed set can require users to sign in again. See the [Apple setup guide](docs/sign-in-with-apple.md).
+4. For immediate revocation, set `hooks.validateVerifiedSession = (_, { sid }) => sessions.findById(sid)`
+   before creating the module. Return the live `{ id, userId, expiresAt }` or `null`. Core verifies the JWT once,
+   then rejects missing, expired or mismatched sessions and failed lookups. Deploy tokens with `sid` before
+   enabling this check. Without it, a valid JWT can remain usable until expiry.
+
+See the [Better Auth guide](packages/better-auth/README.md) for repository and migration details.
+
+### Contract tests
+
+```sh
+pnpm add -D @kamaalio/kamaal-auth-testing vitest
+```
+
+Register the suites you need in a Vitest test file. In this example, the local fixture module supplies
+fresh storage and a `close()` callback for each test.
+
+```ts
+import {
+  registerAppleRepositoryTests,
+  registerAppleSignInTests,
+  registerAuthTests,
+} from '@kamaalio/kamaal-auth-testing';
+import { postgres, d1 } from './fixtures.js';
+
+for (const provider of [postgres, d1]) {
+  registerAuthTests(provider.name, () => provider.emailFixture());
+  registerAppleRepositoryTests(provider.name, () => provider.repositoryFixture());
+  registerAppleSignInTests(provider.name, () => provider.appleFixture());
+}
+```
+
+The email suite checks credentials, JWT renewal, ownership, expiry and revocation. The Apple suites cover
+nonce replay, concurrent sign-ins, returning users and account isolation.
+See the [fixture guide](packages/testing/README.md) and the [SQLite examples](packages/hono/src/tests/integration/contracts.test.ts).
+
+### Application-specific session data
 
 Apps with extra per-user state extend the session response without the package knowing what it is:
 
