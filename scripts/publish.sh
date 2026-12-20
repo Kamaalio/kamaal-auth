@@ -23,7 +23,7 @@ pack_directory=$(mktemp -d)
 trap 'rm -rf "$pack_directory"' EXIT
 
 # Core first: the Hono package's dependency on it is pinned to this same version.
-for package in core better-auth hono
+for package in core better-auth testing hono
 do
   directory="packages/$package"
   echo "📦 $directory"
