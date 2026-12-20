@@ -1,0 +1,44 @@
+{
+  "name": "@kamaalio/kamaal-auth-better-auth",
+  "version": "0.0.0",
+  "description": "Better Auth integration for Kamaal Auth",
+  "license": "MIT",
+  "author": "Kamaal Farah",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kamaalio/kamaal-auth",
+    "directory": "packages/better-auth"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kamaalio/kamaal-auth-core": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "better-auth": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "better-auth": "^1.7.20"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

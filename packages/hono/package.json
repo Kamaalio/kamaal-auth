@@ -31,6 +31,7 @@
   },
   "devDependencies": {
     "@kamaalio/hono-standard-openapi": "catalog:",
+    "@kamaalio/kamaal-auth-better-auth": "workspace:*",
     "@standard-schema/spec": "catalog:",
     "@types/node": "catalog:",
     "better-auth": "catalog:",
