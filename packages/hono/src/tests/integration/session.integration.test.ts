@@ -148,3 +148,34 @@ describe('session (real better-auth + SQLite)', () => {
     expect(response.status).toBe(401);
   });
 });
+
+it('checks the verified session owner, expiry and revocation without enrichment', async () => {
+  const harness = await createIntegrationHarness();
+  try {
+    const { authToken } = await signUp(harness);
+    const lookup = vi.fn(async ({ sid, sub }: { sid: string; sub: string }) => ({
+      id: sid,
+      userId: sub,
+      expiresAt: new Date(Date.now() + 60000),
+    }));
+    harness.instance.hooks.validateVerifiedSession = (_, claims) => lookup(claims);
+    const status = async () =>
+      (await harness.request('/session', { headers: { authorization: 'Bearer ' + authToken } })).status;
+    expect(await status()).toBe(200);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    const session = await lookup.mock.results[0]?.value;
+    if (!session) {
+      throw new Error('Missing verified claims');
+    }
+    lookup.mockResolvedValueOnce({ ...session, userId: 'other' });
+    expect(await status()).toBe(401);
+    lookup.mockResolvedValueOnce({ ...session, expiresAt: new Date(0) });
+    expect(await status()).toBe(401);
+    lookup.mockRejectedValueOnce(new Error('offline'));
+    expect(await status()).toBe(401);
+    harness.instance.hooks.validateVerifiedSession = async () => null;
+    expect(await status()).toBe(401);
+  } finally {
+    harness.close();
+  }
+});

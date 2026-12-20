@@ -1,7 +1,8 @@
+import { createAuthPolicy } from './policy.js';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { createRemoteJWKSet, decodeJwt } from 'jose';
 
-import { SignInMethod, MethodsSchema, verifyApple, type AppleSignInInput } from './methods.js';
+import { SignInMethod, verifyApple, type AppleSignInInput } from './methods.js';
 import type { AuthConfig } from './config.js';
 import {
   AUTH_ERROR_CODES,
@@ -175,35 +176,10 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   const { hooks, config } = options;
   const render = config.errorResponse ?? defaultAuthErrorRenderer;
   const schemas = buildAuthSchemas();
-  const methods = [
-    ...new Set(
-      MethodsSchema.parse({
-        allowed_sign_in_methods: config.allowedSignInMethods?.length
-          ? config.allowedSignInMethods
-          : [SignInMethod.Email],
-      }).allowed_sign_in_methods,
-    ),
-  ];
+  const { methods, allowsSession } = createAuthPolicy(config);
   const audiences = config.appleAudiences?.filter(value => value.trim().length) ?? [];
   if (methods.includes(SignInMethod.Apple) && (!hooks.signInWithApple || !audiences.length)) {
     throw new TypeError('Apple requires audiences and a signInWithApple hook');
-  }
-
-  function allowsSession(method?: SignInMethod, issued?: readonly SignInMethod[]): boolean {
-    // Legacy credentials predate mixed policies. A missing method can only represent email.
-    if (method == null) {
-      return issued == null && methods.length === 1 && methods[0] === SignInMethod.Email;
-    }
-
-    if (!methods.includes(method)) {
-      return false;
-    }
-
-    if (issued == null) {
-      return methods.length === 1;
-    }
-
-    return methods.every(value => issued.includes(value)) && issued.every(value => methods.includes(value));
   }
 
   function rejected(c: AuthHookContext) {

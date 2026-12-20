@@ -101,6 +101,9 @@ async function resolveSessionFromJwt(
       'Authentication token verification failed.',
     );
 
+    if (options.hooks.validateVerifiedSession) {
+      throw new SessionNotFound({ requestId: c.requestId, render: options.render });
+    }
     return null;
   }
 
@@ -128,6 +131,34 @@ async function resolveSessionFromJwt(
 
   const claims = parsed.data;
   options.validatePolicy?.(c, claims.signInMethod ?? undefined, claims.signInMethods);
+  if (options.hooks.validateVerifiedSession) {
+    const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
+    const verified = z
+      .object({ sid: z.string().trim().min(1), sub: z.string().trim().min(1), exp: z.number() })
+      .loose()
+      .safeParse(payload);
+    if (
+      !verified.success ||
+      verified.data.sub !== payload.sub ||
+      verified.data.sid !== payload.sid ||
+      (claims.sessionExpiresAt != null && claims.sessionExpiresAt * 1000 <= Date.now())
+    ) {
+      throw denied;
+    }
+    try {
+      const session = await options.hooks.validateVerifiedSession(c, verified.data);
+      if (
+        !session ||
+        session.id !== payload.sid ||
+        session.userId !== payload.sub ||
+        !(session.expiresAt.getTime() > Date.now())
+      ) {
+        throw denied;
+      }
+    } catch {
+      throw denied;
+    }
+  }
   c.logger.info(
     { event: AUTH_EVENTS.jwtVerification, user_id: claims.sub, outcome: 'success' },
     'Verified authentication token.',
