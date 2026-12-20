@@ -59,5 +59,12 @@ export async function verifyApple(
     identity.name = input.name;
   }
 
+  verified.set(identity, { ...identity, expiresAt: new Date(identity.expiresAt) });
   return identity;
+}
+
+const verified = new WeakMap<AppleIdentity, AppleIdentity>();
+export function verifiedAppleIdentity(identity: AppleIdentity) {
+  const snapshot = verified.get(identity);
+  return snapshot && { ...snapshot, expiresAt: new Date(snapshot.expiresAt) };
 }

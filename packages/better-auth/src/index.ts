@@ -4,7 +4,8 @@ import {
   type EmailPasswordSignInInput,
   type AuthHooks,
   type AuthUser,
-  type AppleIdentity,
+  type AppleIdentityRepository,
+  AppleIdentityService,
   SignInMethod,
   authHookFailure,
   getCredentialKind,
@@ -19,7 +20,7 @@ export interface BetterAuthIntegrationOptions {
   database: NonNullable<BetterAuthOptions['database']>;
   secret: string;
   baseURL?: string;
-  claimApple?: (identity: AppleIdentity) => Promise<AuthUser | null>;
+  appleRepository?: AppleIdentityRepository;
   emailAndPassword?: BetterAuthOptions['emailAndPassword'];
 }
 const method = z.enum(SignInMethod);
@@ -53,7 +54,7 @@ export function createBetterAuthIntegration({
   database,
   secret,
   baseURL = config.jwt.issuer,
-  claimApple,
+  appleRepository,
   emailAndPassword,
 }: BetterAuthIntegrationOptions) {
   const { methods } = createAuthPolicy(config);
@@ -193,9 +194,10 @@ export function createBetterAuthIntegration({
         .parse(await (await call('/jwks', new Headers())).json());
     },
   };
-  if (claimApple && methods.includes(SignInMethod.Apple)) {
+  if (appleRepository && methods.includes(SignInMethod.Apple)) {
+    const apple = new AppleIdentityService(appleRepository);
     hooks.signInWithApple = async (_, identity) => {
-      const user = await claimApple(identity);
+      const user = await apple.authenticate(identity);
       if (!user) {
         return authHookFailure(missing);
       }
