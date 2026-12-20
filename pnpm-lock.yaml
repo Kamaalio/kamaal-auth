@@ -307,6 +307,9 @@ importers:
       '@kamaalio/kamaal-auth-better-auth':
         specifier: workspace:*
         version: link:../better-auth
+      '@kamaalio/kamaal-auth-testing':
+        specifier: workspace:*
+        version: link:../testing
       '@standard-schema/spec':
         specifier: 'catalog:'
         version: 1.1.0
@@ -331,6 +334,22 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  packages/testing:
+    dependencies:
+      '@kamaalio/kamaal-auth-core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(vite@8.3.7(@types/node@26.6.6)(yaml@2.9.1))
 
 packages:
 
