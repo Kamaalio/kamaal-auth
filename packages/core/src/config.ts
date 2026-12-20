@@ -18,6 +18,7 @@ export interface AuthSessionConfig {
 }
 
 export interface AuthConfig {
+  trustedClientIpHeaders?: readonly string[];
   /** Only email-only policies accept legacy sessions and JWTs without a signInMethod. */
   allowedSignInMethods?: readonly SignInMethod[];
   appleAudiences?: readonly string[];
