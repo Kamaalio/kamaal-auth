@@ -111,3 +111,4 @@ export {
 } from './utils/index.js';
 export { createAuthPolicy } from './policy.js';
 export type { VerifiedSessionClaims } from './hooks/types.js';
+export { AppleIdentityService, type AppleIdentityRepository } from './apple.js';
