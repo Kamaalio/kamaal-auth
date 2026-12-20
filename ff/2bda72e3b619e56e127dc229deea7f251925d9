@@ -1,0 +1,43 @@
+packages/better-auth/tsconfig.build.json
+  s_32041dc51f08a6::t_1527e309568c40 1-4
+packages/hono/src/tests/integration/better-auth-harness.ts
+  s_32041dc51f08a6::t_82a8cf1cb140a2 2-3,12-14,28-30
+  s_32041dc51f08a6::t_0aa9c48b7b58f6 15,18-23,25
+packages/better-auth/tsconfig.json
+  s_32041dc51f08a6::t_1527e309568c40 1-8
+packages/better-auth/README.md
+  s_32041dc51f08a6::t_d2b5c5a11bdc78 1-16
+packages/better-auth/src/index.ts
+  s_32041dc51f08a6::t_82a8cf1cb140a2 1-2,4-14,17-22,24-25,27-31,33-48,50-78,80-98,100-130,132-216
+  s_32041dc51f08a6::t_d2b5c5a11bdc78 3,26,79,99,131
+  s_32041dc51f08a6::t_0aa9c48b7b58f6 15-16,23,32,49,217
+packages/hono/src/tests/integration/harness.ts
+  s_32041dc51f08a6::t_82a8cf1cb140a2 1,6,20-21
+packages/better-auth/package.json
+  s_32041dc51f08a6::t_82a8cf1cb140a2 44
+  s_32041dc51f08a6::t_1527e309568c40 1-43
+packages/core/src/config.ts
+  s_32041dc51f08a6::t_1527e309568c40 21
+scripts/publish.sh
+  s_32041dc51f08a6::t_1527e309568c40 26
+packages/hono/package.json
+  s_32041dc51f08a6::t_82a8cf1cb140a2 34
+pnpm-lock.yaml
+  s_32041dc51f08a6::t_3e5e7233c6c257 254-275,307-309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff2bda72e3b619e56e127dc229deea7f251925d9",
+  "prompts": {},
+  "sessions": {
+    "s_32041dc51f08a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2955d-9370-73d0-8096-81c2ea6e727d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
