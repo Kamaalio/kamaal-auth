@@ -109,3 +109,5 @@ export {
   toISO8601String,
   type CredentialKind,
 } from './utils/index.js';
+export { createAuthPolicy } from './policy.js';
+export type { VerifiedSessionClaims } from './hooks/types.js';

@@ -1,4 +1,5 @@
 import {
+  createAuthPolicy,
   type AuthConfig,
   type EmailPasswordSignInInput,
   type AuthHooks,
@@ -55,9 +56,7 @@ export function createBetterAuthIntegration({
   claimApple,
   emailAndPassword,
 }: BetterAuthIntegrationOptions) {
-  const methods = policy.parse(
-    config.allowedSignInMethods?.length ? config.allowedSignInMethods : [SignInMethod.Email],
-  );
+  const { methods } = createAuthPolicy(config);
   const auth = betterAuth({
     database,
     secret,

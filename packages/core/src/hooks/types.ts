@@ -1,4 +1,4 @@
-import type { JWK } from 'jose';
+import type { JWK, JWTPayload } from 'jose';
 
 import type { SignInMethod, AppleIdentity } from '../methods.js';
 import type { AuthLogger } from '../logging/index.js';
@@ -125,6 +125,11 @@ export interface AuthHooks<
   TSignInInput extends EmailPasswordSignInInput = EmailPasswordSignInInput,
   TLocals = unknown,
 > {
+  /** Return the live persisted session, or null for a revoked or missing session. */
+  validateVerifiedSession?(
+    c: AuthHookContext<TLocals>,
+    claims: VerifiedSessionClaims,
+  ): Promise<{ id: string; userId: string; expiresAt: Date } | null>;
   signUp(
     c: AuthHookContext<TLocals>,
     input: TSignUpInput,
@@ -170,3 +175,5 @@ export interface AuthHooks<
   /** Catch-all for auth-library endpoints the package does not model. Mounted last, on GET and POST. */
   fallback?(c: AuthHookContext<TLocals>): Promise<Response>;
 }
+
+export type VerifiedSessionClaims = Readonly<JWTPayload & { sid: string; sub: string; exp: number }>;

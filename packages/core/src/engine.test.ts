@@ -268,6 +268,15 @@ describe('createAuthEngine', () => {
     expect(error.getResponse().status).toBe(STATUS_CODES.CONFLICT);
   });
 
+  it('requires a session id before running live validation', async () => {
+    const { authToken } = await signUp();
+    const validateVerifiedSession = vi.fn();
+    const strict = createAuthEngine({ config: auth.config, hooks: { ...auth.hooks, validateVerifiedSession } });
+    expect(expectError(await strict.resolveSession(contextOf({ Authorization: 'Bearer ' + authToken }))).status).toBe(
+      401,
+    );
+    expect(validateVerifiedSession).not.toHaveBeenCalled();
+  });
   it('resolves a session from the issued bearer JWT', async () => {
     const { authToken } = await signUp();
 
