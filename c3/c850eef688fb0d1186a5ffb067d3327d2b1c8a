@@ -1,0 +1,20 @@
+.github/workflows/main.yaml
+  s_cf5cf67ff301c1::t_35310354d49569 77-78,99-100,102-103,105,109,122,127-136
+  s_cf5cf67ff301c1::t_697f8e20e2500e 101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3c850eef688fb0d1186a5ffb067d3327d2b1c8a",
+  "prompts": {},
+  "sessions": {
+    "s_cf5cf67ff301c1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a95f-20ed-7fa3-9f6c-a1fb78bbabcf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
