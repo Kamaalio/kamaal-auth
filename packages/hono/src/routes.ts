@@ -1,5 +1,6 @@
 import { createRoute, type SchemaOrReference } from '@kamaalio/hono-standard-openapi';
 import type { MiddlewareHandler } from 'hono';
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 
 import {
   AppleSignInSchema,
@@ -13,6 +14,14 @@ import {
   TokenHeaders,
   VerificationRequiredResponseSchema,
 } from '@kamaalio/kamaal-auth-core';
+
+type RouteSchema<Input, Output> = StandardSchemaV1<Input, Output> & StandardJSONSchemaV1<Input, Output>;
+
+function asRouteSchema<Input, Output>(schema: RouteSchema<Input, Output>): RouteSchema<Input, Output> {
+  return schema;
+}
+
+const tokenHeaders = asRouteSchema(TokenHeaders);
 
 export interface RouteBuilderOptions<
   TSignUpSchema extends SchemaOrReference = SchemaOrReference,
@@ -67,7 +76,7 @@ export function buildAuthRoutes<
       },
       [STATUS_CODES.ACCEPTED]: {
         description: 'Email verification required before signing in',
-        content: { [MIME_TYPES.JSON]: { schema: VerificationRequiredResponseSchema } },
+        content: { [MIME_TYPES.JSON]: { schema: asRouteSchema(VerificationRequiredResponseSchema) } },
       },
       [STATUS_CODES.SERVICE_UNAVAILABLE]: {
         description: 'Signup temporarily unavailable',
@@ -80,7 +89,7 @@ export function buildAuthRoutes<
       [STATUS_CODES.CREATED]: {
         description: 'Account created successfully',
         content: { [MIME_TYPES.JSON]: { schema: options.authResponseSchema } },
-        headers: TokenHeaders,
+        headers: tokenHeaders,
       },
       [STATUS_CODES.BAD_REQUEST]: {
         description: 'Invalid request or email already exists',
@@ -118,7 +127,7 @@ export function buildAuthRoutes<
       [STATUS_CODES.OK]: {
         description: 'Sign in successful',
         content: { [MIME_TYPES.JSON]: { schema: options.authResponseSchema } },
-        headers: TokenHeaders,
+        headers: tokenHeaders,
       },
       [STATUS_CODES.BAD_REQUEST]: {
         description: 'Invalid credentials or request',
@@ -143,7 +152,7 @@ export function buildAuthRoutes<
     responses: {
       [STATUS_CODES.OK]: {
         description: 'Current sign-in policy',
-        content: { [MIME_TYPES.JSON]: { schema: MethodsSchema } },
+        content: { [MIME_TYPES.JSON]: { schema: asRouteSchema(MethodsSchema) } },
       },
     },
   });
@@ -153,7 +162,7 @@ export function buildAuthRoutes<
     path: AUTH_ROUTE_PATHS.apple,
     tags,
     summary: 'Sign in with Apple',
-    request: { body: { content: { [MIME_TYPES.JSON]: { schema: AppleSignInSchema } } } },
+    request: { body: { content: { [MIME_TYPES.JSON]: { schema: asRouteSchema(AppleSignInSchema) } } } },
     responses: signIn.responses,
   });
 
@@ -170,7 +179,7 @@ export function buildAuthRoutes<
       },
       [STATUS_CODES.OK]: {
         description: 'Sign out successful',
-        content: { [MIME_TYPES.JSON]: { schema: SignOutResponseSchema } },
+        content: { [MIME_TYPES.JSON]: { schema: asRouteSchema(SignOutResponseSchema) } },
       },
       [STATUS_CODES.UNAUTHORIZED]: {
         description: 'Authentication failed',
@@ -187,7 +196,7 @@ export function buildAuthRoutes<
     middleware: [options.sessionMiddleware],
     description:
       'Get the current user session information. Can authenticate via either Authorization header (JWT bearer token) or session cookie.',
-    request: { headers: AuthenticationHeaders.partial() },
+    request: { headers: asRouteSchema(AuthenticationHeaders.partial()) },
     responses: {
       [STATUS_CODES.INTERNAL_SERVER_ERROR]: {
         description: 'Authentication provider or token issuance failed',
@@ -219,7 +228,7 @@ export function buildAuthRoutes<
       [STATUS_CODES.OK]: {
         description: 'Token retrieved successfully',
         content: { [MIME_TYPES.JSON]: { schema: options.tokenResponseSchema } },
-        headers: TokenHeaders,
+        headers: tokenHeaders,
       },
       [STATUS_CODES.UNAUTHORIZED]: {
         description: 'Not authenticated, session expired, or session not found',
