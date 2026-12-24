@@ -70,27 +70,12 @@ jobs:
       - name: Run tests
         run: just test-node
 
-  quality-swift:
-    name: Quality (swift)
-    timeout-minutes: 10
-    runs-on: xcode-27
-    steps:
-      - name: Git - Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up just
-        uses: extractions/setup-just@v4
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Check quality
-        run: just quality-swift
-
   test-swift:
     name: Test (swift)
     timeout-minutes: 20
-    runs-on: xcode-27
+    runs-on: macos-26-intel
+    outputs:
+      quality: ${{ steps.quality.outcome }}
     steps:
       - name: Git - Checkout
         uses: actions/checkout@v7
@@ -111,11 +96,17 @@ jobs:
           xcodebuild -version
           xcrun simctl list devices available
 
+      - name: Check quality
+        id: quality
+        continue-on-error: true
+        run: just quality-swift
+
       - name: Run tests
-        run: just test-swift
+        id: tests
+        run: just SWIFT_IOS_TEST_DESTINATION="platform=iOS Simulator,name=iPhone 17,OS=26.4" test-swift
 
       - name: Collect failed Swift snapshots
-        if: failure()
+        if: failure() && steps.tests.outcome == 'failure'
         run: |
           mkdir -p "$RUNNER_TEMP/swift-snapshot-failures"
           find "$TMPDIR" -type f -path '*/AuthSignInScreen*SnapshotTests/*.png' \
@@ -128,8 +119,18 @@ jobs:
           sw_vers -productVersion
 
       - name: Upload failed Swift snapshots
-        if: failure()
+        if: failure() && steps.tests.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
           name: swift-snapshot-failures
           path: ${{ runner.temp }}/swift-snapshot-failures
+
+  # Preserve the required check without provisioning a second Xcode runner.
+  quality-swift:
+    name: Quality (swift)
+    needs: test-swift
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Swift quality result
+        run: test "${{ needs.test-swift.outputs.quality }}" = success

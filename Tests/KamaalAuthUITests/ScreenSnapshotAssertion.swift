@@ -136,7 +136,10 @@ private enum ScreenSnapshotQueue {
         // Observe one mounted hierarchy instead of restarting SwiftUI and UIKit
         // initialization on each frame. The reference never participates in settling.
         @objc private func captureFrame(_ displayLink: CADisplayLink) {
-            let view = hosting.view!
+            guard let view = hosting.viewIfLoaded else {
+                finish(displayLink, image: nil)
+                return
+            }
             view.layoutIfNeeded()
             let renderer = UIGraphicsImageRenderer(bounds: view.bounds, format: .init(for: traits))
             let image = renderer.image { view.layer.render(in: $0.cgContext) }
@@ -231,6 +234,9 @@ private enum ScreenSnapshotQueue {
 
     private enum MacOSSnapshotName {
         static func name(for scheme: ColorScheme, compact: Bool) -> String {
+            if compact, scheme == .dark, ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26 {
+                return "compact-dark-macOS26"
+            }
             return compact ? "compact-\(scheme)" : "\(scheme)"
         }
     }

@@ -19,8 +19,8 @@
 - Run `just` at the repository root to see the available recipes. Use
   `just test-swift` for the macOS and iOS suites; its iOS recipe uses
   `scripts/with-ios-simulator-lock` to serialize simulator access.
-- Swift CI uses the `xcode-27` runner and iPhone 17 on iOS 27.0, matching
-  the default destination in `justfile`.
+- Swift CI uses the `macos-26-intel` runner and iPhone 17 on iOS 26.4, overriding
+  the local iOS 27.0 default in `justfile`.
 - When the Swift test job fails, check the `swift-snapshot-failures` artifact
   on that GitHub Actions run. The workflow uploads it only on failure and
   logs the runner's macOS version with `sw_vers -productVersion`.
