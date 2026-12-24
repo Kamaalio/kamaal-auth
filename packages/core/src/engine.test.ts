@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { z } from 'zod';
 
 import { AUTH_ERROR_CODES, AUTH_HEADER_NAMES, STATUS_CODES } from './constants.js';
@@ -59,6 +60,86 @@ describe('createAuthEngine', () => {
 
     return credentials;
   }
+
+  describe('JWT verification', () => {
+    function local() {
+      const { issuer, audience, expiresInSeconds } = auth.config.jwt;
+      return createAuthEngine({
+        hooks: auth.hooks,
+        config: {
+          ...auth.config,
+          isTest: false,
+          jwt: { issuer, audience, expiresInSeconds, verification: { strategy: 'local' } },
+        },
+      });
+    }
+
+    function bearer(token: string) {
+      return contextOf({ Authorization: 'Bearer ' + token });
+    }
+
+    it('uses the remote endpoint by default and honors explicit remote over isTest', async () => {
+      const { authToken } = await signUp();
+      using fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => auth.hooks.jwks(contextOf()));
+      const keys = vi.spyOn(auth.hooks, 'verificationKeys');
+      const jwksUrl = new URL('/jwks', auth.config.jwt.issuer);
+      for (const isTest of [false, true]) {
+        const jwt = { ...auth.config.jwt, jwksUrl, verification: isTest ? { strategy: 'remote' as const } : undefined };
+        const remote = createAuthEngine({ hooks: auth.hooks, config: { ...auth.config, jwt, isTest } });
+        expectOk(await remote.resolveSession(bearer(authToken)));
+      }
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(keys).not.toHaveBeenCalled();
+    });
+
+    it('rejects malformed, expired, foreign and incorrectly signed tokens without falling back', async () => {
+      const { authToken, sessionToken } = await signUp();
+      const fallback = vi.spyOn(auth.hooks, 'getSession');
+      const resolver = local();
+      const expired = await auth.store.signToken(sessionToken, { expiresInSeconds: -1 });
+      const other = await generateKeyPair('EdDSA');
+      const forged = await new SignJWT(decodeJwt(authToken))
+        .setProtectedHeader({ alg: 'EdDSA', kid: 'test-key' })
+        .sign(other.privateKey);
+      for (const token of ['bad.bad.bad', expired, forged]) {
+        expect(expectError(await resolver.resolveSession(bearer(token))).status).toBe(401);
+      }
+      for (const field of ['issuer', 'audience'] as const) {
+        const previous = auth.config.jwt[field];
+        auth.config.jwt[field] = 'https://other.example';
+        expect(expectError(await local().resolveSession(bearer(authToken))).status).toBe(401);
+        auth.config.jwt[field] = previous;
+      }
+      expect(fallback).not.toHaveBeenCalled();
+    });
+
+    it('fails closed for missing, empty, malformed and incompatible keys', async () => {
+      const { authToken } = await signUp();
+      const resolver = local();
+      for (const keys of [[], [{ kty: 'OKP' }], [{ ...auth.store.publicJwk, alg: 'RS256' }]]) {
+        auth.hooks.verificationKeys = async () => ({ keys });
+        expect(expectError(await resolver.resolveSession(bearer(authToken))).status).toBe(401);
+      }
+      delete auth.hooks.verificationKeys;
+      expect(expectError(await resolver.resolveSession(bearer(authToken))).status).toBe(401);
+    });
+
+    it('accepts overlapping keys and rejects a retired key', async () => {
+      const { authToken } = await signUp();
+      const resolver = local();
+      const pair = await generateKeyPair('EdDSA');
+      const key = { ...(await exportJWK(pair.publicKey)), kid: 'next', alg: 'EdDSA' };
+      const next = await new SignJWT(decodeJwt(authToken))
+        .setProtectedHeader({ alg: 'EdDSA', kid: key.kid })
+        .sign(pair.privateKey);
+      expectOk(await resolver.resolveSession(bearer(authToken)));
+      auth.hooks.verificationKeys = async () => ({ keys: [auth.store.publicJwk, key] });
+      expectOk(await resolver.resolveSession(bearer(next)));
+      expectOk(await resolver.resolveSession(bearer(authToken)));
+      auth.hooks.verificationKeys = async () => ({ keys: [key] });
+      expect(expectError(await resolver.resolveSession(bearer(authToken))).status).toBe(401);
+    });
+  });
 
   it('enforces Apple for existing JWTs, opaque sessions and renewal', async () => {
     const { sessionToken, authToken } = await signUp();

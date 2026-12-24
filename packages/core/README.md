@@ -75,7 +75,14 @@ The default email/password operations are sign-up, sign-in, sign-out, session lo
 | `set-session-token`      | Opaque session token          |
 | `set-session-update-age` | Session update age in seconds |
 
-`resolveSession` first verifies a bearer JWT against the configured JWKS and falls back to `getSession` for an opaque bearer token or cookie-based session. Set `config.isTest` only in tests and provide `verificationKeys` to verify against consumer-supplied local keys.
+`resolveSession` first verifies a bearer JWT against the configured JWKS and falls back to `getSession` for an opaque bearer token or cookie-based session.
+Remote verification uses `jwt.jwksUrl` by default. For local verification, replace that URL with
+`verification: { strategy: 'local' }` inside `jwt` and implement `hooks.verificationKeys(context, kid)`.
+Return `{ keys }` with trusted public JWKs, including overlapping keys during rotation. Treat the optional
+unverified key ID only as a cache hint. Core calls the hook per JWT and shares no keys between requests.
+Local JWTs require expiration and fail with 401 on key or verification errors. Supply
+`validateVerifiedSession` for live revocation. Explicit strategies override `config.isTest`, which still
+selects local keys in legacy tests.
 
 Use `payloadSchemas` when your sign-in or sign-up hook accepts fields beyond the built-in email/password payloads. `sessionExtras` adds app-owned fields to session and authenticated responses while preserving their schema in generated OpenAPI. The schema output is inferred on the user returned by `resolveSession`, `sessionResponse`, `signIn`, and completed `signUp` calls. Supply the resolver whenever you specify a concrete extras schema.
 

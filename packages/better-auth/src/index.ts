@@ -3,6 +3,7 @@ import { features as createFeatures, type FeatureDefinition } from '@kamaalio/be
 import {
   createAuthPolicy,
   type AuthConfig,
+  type VerificationKeys,
   type EmailPasswordSignInInput,
   type AuthHooks,
   type AuthUser,
@@ -22,6 +23,7 @@ interface FeatureState {
   ids?: ReadonlySet<string>;
 }
 
+const KEY_CACHE_MS = 30_000;
 const assignments = z.array(z.string());
 const storedAssignments = z.union([assignments, z.string().transform(value => assignments.parse(JSON.parse(value)))]);
 
@@ -183,6 +185,7 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
     }
     return authenticated(body.user, token);
   }
+  let cached: { jwks: VerificationKeys; until: number } | undefined;
   const hooks: AuthHooks = {
     async signUp(c, input) {
       return (
@@ -229,10 +232,20 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       return { ok: true, value: z.object({ token: z.string() }).parse(await response.json()) };
     },
     jwks: c => call('/jwks', c.headers),
-    async verificationKeys() {
-      return z
-        .object({ keys: z.array(z.object({ kty: z.string() }).loose()) })
-        .parse(await (await call('/jwks', new Headers())).json());
+    async verificationKeys(_, kid) {
+      const now = Date.now();
+      if (kid && cached && now < cached.until && cached.jwks.keys.some(key => key.kid === kid)) {
+        return cached.jwks;
+      }
+      const response = await call('/jwks', new Headers());
+      if (!response.ok) {
+        throw new Error('Could not load Better Auth public keys');
+      }
+      const jwks = z
+        .object({ keys: z.array(z.object({ kty: z.string() }).loose()).nonempty() })
+        .parse(await response.json());
+      cached = { jwks, until: now + KEY_CACHE_MS };
+      return jwks;
     },
   };
   if (plugin) {
@@ -257,6 +270,15 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
         expiresAt: row.expiresAt,
         enabledFeatures: plugin.resolveFeatures(assignments.parse(row.user.enabledFeatures)),
       };
+    };
+  } else if (config.jwt.verification?.strategy === 'local') {
+    hooks.validateVerifiedSession = async (_, { sid }) => {
+      const { adapter } = await auth.$context;
+      return adapter.findOne<{ id: string; userId: string; expiresAt: Date }>({
+        model: 'session',
+        where: [{ field: 'id', value: sid }],
+        select: ['id', 'userId', 'expiresAt'],
+      });
     };
   }
   if (appleRepository && methods.includes(SignInMethod.Apple)) {

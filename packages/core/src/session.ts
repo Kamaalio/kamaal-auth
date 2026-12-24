@@ -2,7 +2,7 @@ import { type JWTPayload, type JWTVerifyGetKey, createLocalJWKSet, jwtVerify } f
 import { z } from 'zod';
 
 import { MethodSchema, type SignInMethod } from './methods.js';
-import type { AuthConfig } from './config.js';
+import { usesLocalKeys, type AuthConfig } from './config.js';
 import { AUTH_EVENTS } from './logging/index.js';
 import { STATUS_CODES } from './constants.js';
 import { AuthError, type AuthErrorRenderer, SessionNotFound, hookError } from './errors/index.js';
@@ -48,7 +48,7 @@ export interface SessionResolverOptions {
   hooks: AuthHooks;
   config: AuthConfig;
   render: AuthErrorRenderer;
-  remoteJwks: JWTVerifyGetKey;
+  remoteJwks?: JWTVerifyGetKey;
   validatePolicy?: (c: AuthHookContext, method?: SignInMethod) => void;
 }
 
@@ -79,11 +79,11 @@ async function resolveSessionFromJwt(
     return null;
   }
 
-  const keys = await getVerificationKeys(c, options);
-
   let payload: JWTPayload;
   try {
+    const keys = getVerificationKeys(c, options);
     const verified = await jwtVerify(token, keys, {
+      ...(options.config.jwt.verification?.strategy === 'local' && { requiredClaims: ['exp'] }),
       issuer: options.config.jwt.issuer,
       audience: options.config.jwt.audience,
     });
@@ -100,7 +100,7 @@ async function resolveSessionFromJwt(
       'Authentication token verification failed.',
     );
 
-    if (options.hooks.validateVerifiedSession) {
+    if (options.config.jwt.verification?.strategy === 'local' || options.hooks.validateVerifiedSession) {
       throw new SessionNotFound({ requestId: c.requestId, render: options.render });
     }
     return null;
@@ -243,17 +243,22 @@ async function resolveSessionFromHook(
   };
 }
 
-async function getVerificationKeys(c: AuthHookContext, options: SessionResolverOptions): Promise<JWTVerifyGetKey> {
-  if (options.config.isTest !== true) {
+function getVerificationKeys(c: AuthHookContext, options: SessionResolverOptions): JWTVerifyGetKey {
+  if (!usesLocalKeys(options.config)) {
+    if (!options.remoteJwks) {
+      throw new Error('Missing remote JWKS resolver');
+    }
     return options.remoteJwks;
   }
 
-  const result = await options.hooks.verificationKeys?.(c);
-  if (result == null) {
-    throw new Error('config.isTest is enabled but hooks.verificationKeys was not provided');
-  }
-
-  return createLocalJWKSet({ keys: result.keys.map(key => PublicJWKSchema.parse(key)) });
+  return async (header, token) => {
+    const result = await options.hooks.verificationKeys?.(c, header.kid);
+    if (!result?.keys.length) {
+      throw new Error('Local JWT verification requires hooks.verificationKeys to return public keys');
+    }
+    const resolve = createLocalJWKSet({ keys: result.keys.map(key => PublicJWKSchema.parse(key)) });
+    return resolve(header, token);
+  };
 }
 
 function fromEpochSeconds(seconds: number): string {

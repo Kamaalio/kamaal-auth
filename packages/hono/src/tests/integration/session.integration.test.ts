@@ -126,15 +126,36 @@ describe('session (real better-auth + SQLite)', () => {
     expect(body.code).toBe('SESSION_NOT_FOUND');
   });
 
-  it('resolves a still-valid JWT even after its underlying session row is gone, since JWT auth never re-checks it', async () => {
-    const { payload, authToken, sessionToken } = await signUp(harness);
+  it('reloads persisted keys for a new kid and drops the retired key', async () => {
+    const { authToken, payload } = await signUp(harness);
+    const status = async (token: string) =>
+      (await harness.request('/session', { headers: { authorization: 'Bearer ' + token } })).status;
+    expect(await status(authToken)).toBe(200);
+    harness.instance.db.prepare('DELETE FROM jwks').run();
+    const response = await harness.request(
+      '/sign-in/email',
+      jsonInit({ email: payload.email, password: payload.password }),
+    );
+    expect(await status(response.headers.get('set-auth-token') ?? '')).toBe(200);
+    expect(await status(authToken)).toBe(401);
+  });
+
+  it('expires cached keys even when there is no new token', async () => {
+    const { authToken } = await signUp(harness);
+    const headers = { authorization: 'Bearer ' + authToken };
+    expect((await harness.request('/session', { headers })).status).toBe(200);
+    harness.instance.db.prepare('DELETE FROM jwks').run();
+    const later = Date.now() + 31_000;
+    using _clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+    expect((await harness.request('/session', { headers })).status).toBe(401);
+  });
+
+  it('rejects a local JWT after revocation even when the public key is cached', async () => {
+    const { authToken, sessionToken } = await signUp(harness);
+    const headers = { Authorization: `Bearer ${authToken}` };
+    expect((await harness.request('/session', { headers })).status).toBe(200);
     harness.instance.db.prepare('DELETE FROM session WHERE token = ?').run(rawSessionId(sessionToken));
-
-    const response = await harness.request('/session', { headers: { Authorization: `Bearer ${authToken}` } });
-
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.user.email).toBe(payload.email);
+    expect((await harness.request('/session', { headers })).status).toBe(401);
   });
 
   it('rejects a cookie session once the underlying session row is gone, since that path re-checks it', async () => {

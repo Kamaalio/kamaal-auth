@@ -3,7 +3,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { createRemoteJWKSet, decodeJwt } from 'jose';
 
 import { SignInMethod, verifyApple, type AppleSignInInput } from './methods.js';
-import type { AuthConfig } from './config.js';
+import { usesLocalKeys, type AuthConfig } from './config.js';
 import {
   AUTH_ERROR_CODES,
   AUTH_HEADER_NAMES,
@@ -202,12 +202,15 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     };
   }
 
-  const remoteJwks = createRemoteJWKSet(config.jwt.jwksUrl);
+  const local = usesLocalKeys(config);
+  if (!local && !config.jwt.jwksUrl) {
+    throw new Error('Remote JWT verification requires jwt.jwksUrl');
+  }
   const resolverOptions: SessionResolverOptions = {
     hooks,
     config,
     render,
-    remoteJwks,
+    ...(!local && config.jwt.jwksUrl && { remoteJwks: createRemoteJWKSet(config.jwt.jwksUrl) }),
     validatePolicy(c, method) {
       if (!allowsSession(method)) {
         throw rejected(c).error;

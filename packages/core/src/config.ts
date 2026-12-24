@@ -4,12 +4,15 @@ import type { SignInMethod } from './methods.js';
 import type { StatusCode } from './constants.js';
 import type { AuthErrorRenderer } from './errors/index.js';
 
-export interface AuthJwtConfig {
+export type AuthJwtConfig = {
   issuer: string;
   audience: string;
   /** Fallback lifetime used when an issued token carries no `exp` claim. */
   expiresInSeconds: number;
-  jwksUrl: URL;
+} & ({ verification?: { strategy: 'remote' }; jwksUrl: URL } | { verification: { strategy: 'local' }; jwksUrl?: URL });
+
+export function usesLocalKeys(config: AuthConfig): boolean {
+  return config.jwt.verification ? config.jwt.verification.strategy === 'local' : config.isTest === true;
 }
 
 export interface AuthSessionConfig {
@@ -28,11 +31,7 @@ export interface AuthConfig {
   trustedOrigins: readonly string[];
   session: AuthSessionConfig;
   jwt: AuthJwtConfig;
-  /**
-   * Verify JWTs against `hooks.verificationKeys` instead of the remote JWKS set.
-   *
-   * Exists because a test suite has no reachable JWKS endpoint. Never enable in production.
-   */
+  /** Legacy test shortcut. Explicit jwt.verification takes precedence. */
   isTest?: boolean;
   openApi?: {
     tag?: string;
