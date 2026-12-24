@@ -1,0 +1,29 @@
+docs/sign-in-with-apple.md
+  s_f20c835b4bdb4c::t_1f6f99bf90bb0d 28-34,62
+packages/core/src/engine.test.ts
+  s_f20c835b4bdb4c::t_a68a5d683340ec 117-119,166-217,221-225
+packages/core/src/engine.ts
+  s_f20c835b4bdb4c::t_aa91390ae39f5d 181-183,192-193,195,198-206,230-240,341,354,389,426
+packages/core/src/hooks/types.ts
+  s_f20c835b4bdb4c::t_6a4cb9b8ac6f33 35-36,131,138-143
+packages/core/src/session.ts
+  s_f20c835b4bdb4c::t_c01c473ea9b23a 4,33-34,53,130,181
+packages/core/src/testing/index.ts
+  s_f20c835b4bdb4c::t_6b31a5a4038dac 97,136,142,167,188,191,197,238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8287259405fe1886cdf893495d0890ccab063bdf",
+  "prompts": {},
+  "sessions": {
+    "s_f20c835b4bdb4c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284d9-ec33-75d2-8716-325ab3d6551a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}

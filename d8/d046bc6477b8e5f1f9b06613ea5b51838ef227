@@ -1,0 +1,23 @@
+Sources/KamaalAuthClient/Models/AuthSession.swift
+  s_72da2e100a77e1::t_f9781efc96fdd9 40-50,59-64,69
+README.md
+  s_72da2e100a77e1::t_f9781efc96fdd9 211-218
+Tests/KamaalAuthClientTests/KamaalAuthClientTests.swift
+  s_72da2e100a77e1::t_f9781efc96fdd9 159-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d8d046bc6477b8e5f1f9b06613ea5b51838ef227",
+  "prompts": {},
+  "sessions": {
+    "s_72da2e100a77e1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27341-8020-7d53-83ba-bb3dd47b7f5e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
