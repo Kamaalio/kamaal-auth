@@ -1,0 +1,44 @@
+packages/hono/src/tests/integration/session.integration.test.ts
+  s_3a75434b6dd4f4::t_ae6332945a0759 135-138
+  s_3a75434b6dd4f4::t_2ac92d6ebeb53f 129-134,139-141,143-151,153-158
+packages/core/README.md
+  s_3a75434b6dd4f4::t_ae6332945a0759 78-85
+README.md
+  s_3a75434b6dd4f4::t_ae6332945a0759 68-89,99
+packages/better-auth/README.md
+  s_3a75434b6dd4f4::t_ae6332945a0759 14,50-56
+packages/better-auth/src/index.ts
+  s_3a75434b6dd4f4::t_b60f2ee322f9a5 6,26,188,235-248,274-282
+packages/core/src/config.ts
+  s_3a75434b6dd4f4::t_707cb874091506 7,12-15,34
+packages/core/src/engine.test.ts
+  s_3a75434b6dd4f4::t_459031805efb77 3,64-143
+packages/core/src/engine.ts
+  s_3a75434b6dd4f4::t_4de485ec8d8026 6,205-208,213
+packages/core/src/hooks/types.ts
+  s_3a75434b6dd4f4::t_57e7375ddf34fe 169-170
+packages/core/src/session.ts
+  s_3a75434b6dd4f4::t_96da775a5a23a6 5,51,84,86,103,246-250,254-261
+packages/hono/src/tests/integration/apple-contract.test.ts
+  s_3a75434b6dd4f4::t_f20349737e3f7b 57,63-68
+packages/hono/src/tests/integration/better-auth-harness.ts
+  s_3a75434b6dd4f4::t_36e2742020b433 25
+packages/hono/src/tests/integration/sign-in.integration.test.ts
+  s_3a75434b6dd4f4::t_014b7a939aa9c8 3,34-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9da16d9cb82625b6a8590719a76f03865a4e5da",
+  "prompts": {},
+  "sessions": {
+    "s_3a75434b6dd4f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aa16-89ab-7a03-afa3-ff171cb9a213",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
