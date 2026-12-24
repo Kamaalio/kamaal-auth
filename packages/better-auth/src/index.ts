@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { features as createFeatures, type FeatureDefinition } from '@kamaalio/better-auth-features';
 import {
   createAuthPolicy,
   type AuthConfig,
@@ -11,11 +13,22 @@ import {
   getCredentialKind,
 } from '@kamaalio/kamaal-auth-core';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import type { DBFieldAttribute } from 'better-auth/db';
 import { makeSignature } from 'better-auth/crypto';
 import { bearer, jwt } from 'better-auth/plugins';
 import { z } from 'zod';
 
-export interface BetterAuthIntegrationOptions {
+interface FeatureState {
+  ids?: ReadonlySet<string>;
+}
+
+const assignments = z.array(z.string());
+const storedAssignments = z.union([assignments, z.string().transform(value => assignments.parse(JSON.parse(value)))]);
+
+type Definitions = readonly [FeatureDefinition, ...FeatureDefinition[]];
+
+export interface BetterAuthIntegrationOptions<T extends Definitions = Definitions> {
+  features?: T;
   config: AuthConfig;
   database: NonNullable<BetterAuthOptions['database']>;
   secret: string;
@@ -49,14 +62,38 @@ async function failure(response: Response) {
     ? body.data
     : { code: 'AUTH_PROVIDER_ERROR', message: 'Authentication failed' };
 }
-export function createBetterAuthIntegration({
+function configureFeatures<const T extends Definitions>(features: T) {
+  const plugin = createFeatures<T>(features);
+  const capture = new AsyncLocalStorage<FeatureState>();
+  // Better Auth strips private fields from getSession. Observe the joined field
+  // before serialization and isolate concurrent lookups without exposing it.
+  const transform: NonNullable<DBFieldAttribute['transform']> = {
+    output(value) {
+      const state = capture.getStore();
+      if (state) {
+        state.ids = plugin.resolveFeatures(storedAssignments.parse(value));
+      }
+      return value;
+    },
+  };
+  const field: DBFieldAttribute = plugin.schema.user.fields.enabledFeatures;
+  field.transform = transform;
+  return { plugin, capture };
+}
+
+export function createBetterAuthIntegration<const T extends Definitions = never>({
+  features,
   config,
   database,
   secret,
   baseURL = config.jwt.issuer,
   appleRepository,
   emailAndPassword,
-}: BetterAuthIntegrationOptions) {
+}: BetterAuthIntegrationOptions<T>) {
+  const featureSupport = features && configureFeatures(features);
+  const plugin = featureSupport?.plugin;
+  const capture = featureSupport?.capture;
+
   const { methods } = createAuthPolicy(config);
   const auth = betterAuth({
     database,
@@ -65,7 +102,10 @@ export function createBetterAuthIntegration({
     basePath: config.basePath,
     logger: { disabled: true },
     trustedOrigins: [...config.trustedOrigins],
-    advanced: { ipAddress: { ipAddressHeaders: [...(config.trustedClientIpHeaders ?? [])] } },
+    advanced: {
+      ...(plugin && { database: { joins: true } }),
+      ipAddress: { ipAddressHeaders: [...(config.trustedClientIpHeaders ?? [])] },
+    },
     emailAndPassword: { ...emailAndPassword, enabled: methods.includes(SignInMethod.Email) },
     session: {
       expiresIn: config.session.expiresInSeconds,
@@ -76,6 +116,7 @@ export function createBetterAuthIntegration({
       },
     },
     plugins: [
+      ...(plugin ? [plugin] : []),
       bearer(),
       jwt({
         jwt: {
@@ -164,12 +205,15 @@ export function createBetterAuthIntegration({
         : authHookFailure(await failure(response));
     },
     async getSession(c) {
-      const result = await auth.api.getSession({ headers: c.headers });
+      const read = () => auth.api.getSession({ headers: c.headers });
+      const state: FeatureState = {};
+      const result = capture ? await capture.run(state, read) : await read();
       return {
         ok: true,
         value: result
           ? {
               user: result.user,
+              ...(state.ids && { enabledFeatures: state.ids }),
               session: {
                 expiresAt: result.session.expiresAt,
                 createdAt: result.session.createdAt,
@@ -194,6 +238,30 @@ export function createBetterAuthIntegration({
         .parse(await (await call('/jwks', new Headers())).json());
     },
   };
+  if (plugin) {
+    hooks.validateVerifiedSession = async (_, { sid }) => {
+      const { adapter } = await auth.$context;
+      const row = await adapter.findOne<{
+        id: string;
+        userId: string;
+        expiresAt: Date;
+        user: { id: string; enabledFeatures: string[] } | null;
+      }>({
+        model: 'session',
+        where: [{ field: 'id', value: sid }],
+        join: { user: true },
+      });
+      if (!row?.user || row.user.id !== row.userId) {
+        return null;
+      }
+      return {
+        id: row.id,
+        userId: row.userId,
+        expiresAt: row.expiresAt,
+        enabledFeatures: plugin.resolveFeatures(assignments.parse(row.user.enabledFeatures)),
+      };
+    };
+  }
   if (appleRepository && methods.includes(SignInMethod.Apple)) {
     const apple = new AppleIdentityService(appleRepository);
     hooks.signInWithApple = async (_, identity) => {
@@ -209,10 +277,16 @@ export function createBetterAuthIntegration({
         true,
       );
       return authenticated(
-        user,
+        plugin ? userSchema.parse(user) : user,
         encodeURIComponent(session.token + '.' + (await makeSignature(session.token, context.secret))),
       );
     };
   }
-  return { config, hooks, auth };
+  function featureIsEnabled(
+    c: { get(key: 'kamaalAuthFeatures'): ReadonlySet<string> | undefined },
+    id: T[number]['id'],
+  ) {
+    return c.get('kamaalAuthFeatures')?.has(id) ?? false;
+  }
+  return { config, hooks, auth, featureIsEnabled };
 }

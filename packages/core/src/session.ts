@@ -155,6 +155,9 @@ async function resolveSessionFromJwt(
       ) {
         throw denied;
       }
+      if (session.enabledFeatures) {
+        c.setEnabledFeatures?.(session.enabledFeatures);
+      }
     } catch {
       throw denied;
     }
@@ -210,6 +213,9 @@ async function resolveSessionFromHook(
 
   const { user, session } = result.value;
   options.validatePolicy?.(c, session.signInMethod, session.signInMethods);
+  if (result.value.enabledFeatures) {
+    c.setEnabledFeatures?.(result.value.enabledFeatures);
+  }
   c.logger.info(
     {
       event: AUTH_EVENTS.sessionLookup,

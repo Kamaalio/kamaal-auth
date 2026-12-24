@@ -26,6 +26,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@kamaalio/better-auth-features": "catalog:",
     "@kamaalio/kamaal-auth-core": "workspace:*",
     "zod": "catalog:"
   },
@@ -36,7 +37,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.20"
+    "better-auth": "^1.7.31"
   },
   "engines": {
     "node": ">=24"
