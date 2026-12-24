@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createIntegrationHarness, type IntegrationHarness } from './harness.js';
@@ -31,7 +31,16 @@ describe('sign-in (real better-auth + SQLite)', () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.user.email).toBe(signUp.email);
-    expect(response.headers.get('set-auth-token')).toBeTruthy();
+    const headers = { authorization: 'Bearer ' + response.headers.get('set-auth-token') };
+    using outbound = vi.spyOn(globalThis, 'fetch');
+    using prepare = vi.spyOn(harness.instance.db, 'prepare');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const session = await harness.request('/session', { headers });
+      expect(session.status).toBe(200);
+      expect((await session.json()).user.email).toBe(signUp.email);
+    }
+    expect(outbound).not.toHaveBeenCalled();
+    expect(prepare.mock.calls.filter(([sql]) => sql.includes('"jwks"'))).toHaveLength(1);
   });
 
   it('mints a session distinct from the one sign-up created', async () => {

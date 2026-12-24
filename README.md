@@ -65,6 +65,28 @@ For a Worker or another runtime without Hono, install `@kamaalio/kamaal-auth-cor
 Pass the same `{ config, hooks }` to Core's `createAuthEngine`. Use `createAuthPolicy(config)` for standalone
 `allowsSignIn` and `allowsSession` checks. Only configure `trustedClientIpHeaders` for headers your ingress overwrites.
 
+### JWT verification on Cloudflare Workers
+
+Remote verification is the default. Keep `jwt.jwksUrl` when the issuer exposes a reachable JWKS endpoint.
+Existing configurations need no changes. You can also set `verification: { strategy: 'remote' }` explicitly.
+
+For a Worker issuing its own tokens with D1, pass your D1 adapter and secret to the integration above.
+Replace its `jwt` block with the following to avoid fetching the Worker's own origin.
+
+```ts
+jwt: {
+  issuer,
+  audience: 'myapp',
+  expiresInSeconds: 900,
+  verification: { strategy: 'local' },
+},
+```
+
+Better Auth loads persisted public keys in process and checks the live session on every verified request.
+No new migration or custom key hook is needed with the existing JWT plugin tables. Tokens without a signed
+`sid` or `exp` require signing in again. Explicit strategies override the legacy `isTest` shortcut.
+See the [Better Auth guide](packages/better-auth/README.md) for key rotation and caching.
+
 ### Migrating custom Better Auth hooks
 
 1. Add the nullable text field `signInMethod` to the Better Auth session schema and migrate the JWT plugin tables.
@@ -74,7 +96,7 @@ Pass the same `{ config, hooks }` to Core's `createAuthEngine`. Use `createAuthP
    `appleRepository` implementing Core's `AppleIdentityRepository`. The repository reserves nonces and atomically
    creates users and accounts. Core resolves returning users by verified Apple subject, even without an email.
    Sessions remain valid while their sign-in method is allowed. See the [Apple setup guide](docs/sign-in-with-apple.md).
-4. For immediate revocation, set `hooks.validateVerifiedSession = (_, { sid }) => sessions.findById(sid)`
+4. For immediate revocation with remote verification and no features plugin, set `hooks.validateVerifiedSession = (_, { sid }) => sessions.findById(sid)`
    before creating the module. Return the live `{ id, userId, expiresAt }` or `null`. Core verifies the JWT once,
    then rejects missing, expired or mismatched sessions and failed lookups. Deploy tokens with `sid` before
    enabling this check. Without it, a valid JWT can remain usable until expiry.

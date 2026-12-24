@@ -11,7 +11,7 @@ const { config, hooks } = createBetterAuthIntegration({
 const engine = createAuthEngine({ config, hooks });
 ```
 
-Only trust headers overwritten by your ingress. Omit the list for untrusted clients. Set baseURL separately if the issuer differs from the public origin. Mount the Core adapter at config.basePath and point jwt.jwksUrl at its /jwks endpoint. Keep provider endpoints private. Core verifies the JWT and Apple audiences. Supply appleRepository to enable verified Apple sign-in. Keep preferences and Pro access in session extras.
+Only trust headers overwritten by your ingress. Omit the list for untrusted clients. Set baseURL separately if the issuer differs from the public origin. Mount the Core adapter at config.basePath and point jwt.jwksUrl at its /jwks endpoint for default remote verification. Keep provider endpoints private. Core verifies the JWT and Apple audiences. Supply appleRepository to enable verified Apple sign-in. Keep preferences and Pro access in session extras.
 
 Add the nullable text field `signInMethod` to the Better Auth session schema. Older `signInMethods` columns can be removed once all servers have upgraded. Use Better Auth migrations for your adapter including the JWT plugin tables. Existing email-only sessions can retain null fields. As in Better Auth, opaque session tokens are bearer secrets even without the cookie signature.
 
@@ -47,7 +47,13 @@ await auth.api.removeFeature({ body });
 
 Opaque sessions and verified JWTs load assignments with the live session. Each check reads the request's set synchronously and defaults to false. Changes apply on the next request without refreshing the JWT. Adapters without native joins may issue separate reads. Assignments stay out of public session responses and JWT claims.
 
-Feature support installs `validateVerifiedSession` automatically. Keep that hook in place. Applications previously verifying JWTs offline gain a live lookup. The manual hook below is for applications without features.
+Set `jwt.verification` to `{ strategy: 'local' }` and omit `jwksUrl` to use the JWT plugin's in-process
+JWKS handler. Each integration caches public keys for up to 30 seconds. An unknown or absent key ID triggers
+a fresh read. Rotate with a new key ID and keep previous public keys until their tokens expire. Removed keys
+can remain usable for the cache lifetime. Recreate the integration to clear its cache immediately.
+Local verification automatically checks the live session even without features.
+
+Feature support installs `validateVerifiedSession` automatically. Keep that hook in place. Applications previously verifying JWTs offline gain a live lookup. The manual hook below is for remote verification without features.
 
 ## Revocation in a Worker
 

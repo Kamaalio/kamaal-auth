@@ -22,9 +22,8 @@ export async function createBetterAuthTestInstance<
       issuer: ISSUER,
       audience: ISSUER,
       expiresInSeconds: JWT_EXPIRES_IN_SECONDS,
-      jwksUrl: new URL(`${BASE_PATH}/jwks`, ISSUER),
+      verification: { strategy: 'local' },
     },
-    isTest: true,
   };
 
   const integration = createBetterAuthIntegration({ features, database: db, config, secret: crypto.randomUUID() });

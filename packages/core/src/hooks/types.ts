@@ -166,12 +166,8 @@ export interface AuthHooks<
   /** Serves the public JWKS document. Returned raw because consumers typically proxy their auth library. */
   jwks(c: AuthHookContext<TLocals>): Promise<Response>;
 
-  /**
-   * Local-JWKS escape hatch, used instead of the remote JWKS set when `config.isTest` is on.
-   *
-   * This is what keeps key storage in the consumer: the app reads its own `jwks` table and hands back the keys.
-   */
-  verificationKeys?(c: AuthHookContext<TLocals>): Promise<VerificationKeys>;
+  /** Return trusted local public keys. The unverified kid is only a cache hint. */
+  verificationKeys?(c: AuthHookContext<TLocals>, kid?: string): Promise<VerificationKeys>;
 
   /** Catch-all for auth-library endpoints the package does not model. Mounted last, on GET and POST. */
   fallback?(c: AuthHookContext<TLocals>): Promise<Response>;

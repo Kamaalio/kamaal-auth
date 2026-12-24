@@ -53,15 +53,19 @@ registerAppleSignInTests('Apple-only Better Auth', async () => {
       trustedOrigins: [],
       allowedSignInMethods: ['apple'],
       appleAudiences: ['app'],
-      isTest: true,
       session: { expiresInSeconds: 86400, updateAgeSeconds: 3600 },
-      jwt: { issuer: ISSUER, audience: ISSUER, expiresInSeconds: 600, jwksUrl: new URL(BASE_PATH + '/jwks', ISSUER) },
+      jwt: { issuer: ISSUER, audience: ISSUER, expiresInSeconds: 600, verification: { strategy: 'local' } },
     },
   });
   await (await getMigrations(auth.options)).runMigrations();
   const pair = await generateKeyPair('RS256');
   const key = await exportJWK(pair.publicKey);
-  vi.stubGlobal('fetch', async () => Response.json({ keys: [{ ...key, kid: 'apple-test' }] }));
+  vi.stubGlobal('fetch', async (url: string | URL) => {
+    if (String(url) !== 'https://appleid.apple.com/auth/keys') {
+      throw new Error('Unexpected outbound request');
+    }
+    return Response.json({ keys: [{ ...key, kid: 'apple-test' }] });
+  });
   return {
     engine: createAuthEngine({ config, hooks }),
     close() {
