@@ -20,6 +20,8 @@ export interface AuthHookContext<TLocals = unknown> {
    * Typed by the consumer rather than by this package, so hooks reach their database or auth instance without a cast.
    */
   readonly locals: TLocals;
+  /** Private request state populated only after session validation. */
+  readonly setEnabledFeatures?: (ids: ReadonlySet<string>) => void;
 }
 
 export interface AuthUser {
@@ -95,6 +97,7 @@ export interface VerificationRequiredResult {
 export interface SessionLookupResult<TUser extends AuthUser> {
   user: TUser;
   session: AuthSession;
+  enabledFeatures?: ReadonlySet<string>;
 }
 
 export interface SignOutResult {
@@ -129,7 +132,7 @@ export interface AuthHooks<
   validateVerifiedSession?(
     c: AuthHookContext<TLocals>,
     claims: VerifiedSessionClaims,
-  ): Promise<{ id: string; userId: string; expiresAt: Date } | null>;
+  ): Promise<{ id: string; userId: string; expiresAt: Date; enabledFeatures?: ReadonlySet<string> } | null>;
   signUp(
     c: AuthHookContext<TLocals>,
     input: TSignUpInput,

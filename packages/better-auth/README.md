@@ -15,6 +15,40 @@ Only trust headers overwritten by your ingress. Omit the list for untrusted clie
 
 Before rollout add nullable text columns signInMethod and signInMethods to the Better Auth session schema. The latter stores the JSON policy at creation. Use Better Auth migrations for your adapter including the JWT plugin tables. Existing email-only sessions can retain null fields. As in Better Auth, opaque session tokens are bearer secrets even without the cookie signature.
 
+## Optional user features
+
+Pass the application's definitions to the integration. The IDs remain literal types.
+
+```ts
+import { defineFeature } from '@kamaalio/better-auth-features';
+
+const preview = defineFeature({ id: 'earlyAccess', title: 'Preview', description: 'Try upcoming releases' });
+const { auth, config, hooks, featureIsEnabled } = createBetterAuthIntegration({
+  database,
+  secret,
+  config: policy,
+  features: [preview],
+});
+const { requireSessionMiddleware } = createAuthModule({ config, hooks });
+app.get('/preview', requireSessionMiddleware, c => c.json({ enabled: featureIsEnabled(c, preview.id) }));
+```
+
+Migrate the private user field `enabledFeatures` (database column `enabled_features`, JSON array, initially `[]`) before enabling features. Configure the adapter's session-to-user relation for native joins. Workers need AsyncLocalStorage support. Omit `features` to keep the existing schema and session behavior.
+
+Use the server-only API from trusted management code.
+
+```ts
+const body = { email, featureId: preview.id };
+await auth.api.listFeatures();
+await auth.api.assignFeature({ body });
+await auth.api.listUserFeatures({ body: { email } });
+await auth.api.removeFeature({ body });
+```
+
+Opaque sessions and verified JWTs load assignments with the live session. Each check reads the request's set synchronously and defaults to false. Changes apply on the next request without refreshing the JWT. Adapters without native joins may issue separate reads. Assignments stay out of public session responses and JWT claims.
+
+Feature support installs `validateVerifiedSession` automatically. Keep that hook in place. Applications previously verifying JWTs offline gain a live lookup. The manual hook below is for applications without features.
+
 ## Revocation in a Worker
 
 Remove TCG's second verifyJWT call. Read the current session by primary key on every request, returning null when revoked. Use a consistent read. Core requires signed sid, sub and exp, checks ownership and expiry and denies lookup errors before loading extras.

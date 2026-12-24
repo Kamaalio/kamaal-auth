@@ -166,6 +166,7 @@ export function createAuthModule<
       requestId: requestIdOf(c),
       logger: loggerOf(c),
       locals: options.locals?.(c),
+      setEnabledFeatures: ids => c.set('kamaalAuthFeatures', ids),
     };
   }
 
