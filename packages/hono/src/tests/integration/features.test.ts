@@ -40,6 +40,9 @@ it('loads private assignments with the live session for both credential types', 
   await check(false);
   const body = { email: payload.email, featureId: 'earlyAccess' } as const;
   await auth.api.assignFeature({ body });
+  expect(db.prepare('SELECT enabledFeatures FROM user WHERE email = ?').get(payload.email)).toEqual({
+    enabledFeatures: JSON.stringify([body.featureId]),
+  });
   await check(true);
   const other = await app.request(ISSUER + BASE_PATH + '/sign-up/email', jsonInit(validSignUpPayload()));
   const results = await Promise.all(

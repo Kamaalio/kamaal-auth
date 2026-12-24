@@ -33,7 +33,7 @@ const { requireSessionMiddleware } = createAuthModule({ config, hooks });
 app.get('/preview', requireSessionMiddleware, c => c.json({ enabled: featureIsEnabled(c, preview.id) }));
 ```
 
-Migrate the private user field `enabledFeatures` (database column `enabled_features`, JSON array, initially `[]`) before enabling features. Configure the adapter's session-to-user relation for native joins. Workers need AsyncLocalStorage support. Omit `features` to keep the existing schema and session behavior.
+Add `enabledFeatures` to the user model as a private JSON array with a default of `[]`. If your database already stores assignments in `enabled_features`, map `enabledFeatures` to that column in your adapter before upgrading. Configure the adapter's session-to-user relation for native joins. Workers need AsyncLocalStorage support. Omit `features` to keep the existing schema and session behavior.
 
 Use the server-only API from trusted management code.
 
