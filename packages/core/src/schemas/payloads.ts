@@ -20,10 +20,10 @@ export const EmailPasswordSignUpSchema = z
       .string()
       .min(3)
       .refine(val => val === val.trim(), {
-        message: 'Name must not have leading or trailing spaces',
+        error: 'Name must not have leading or trailing spaces',
       })
       .refine(val => /^[^\s]+(\s[^\s]+)+$/.test(val), {
-        message: 'Name must contain at least 2 words separated by single spaces',
+        error: 'Name must contain at least 2 words separated by single spaces',
       })
       .meta({
         description: 'User display name (minimum 2 words separated by single spaces)',
