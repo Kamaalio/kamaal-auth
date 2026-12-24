@@ -208,8 +208,8 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     config,
     render,
     remoteJwks,
-    validatePolicy(c, method, issued) {
-      if (!allowsSession(method, issued)) {
+    validatePolicy(c, method) {
+      if (!allowsSession(method)) {
         throw rejected(c).error;
       }
     },
@@ -399,7 +399,7 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
         if (!lookup.value) {
           return { ok: false, error: new SessionNotFound({ requestId: c.requestId, render }) };
         }
-        if (!allowsSession(lookup.value.session.signInMethod, lookup.value.session.signInMethods)) {
+        if (!allowsSession(lookup.value.session.signInMethod)) {
           return rejected(c);
         }
       }

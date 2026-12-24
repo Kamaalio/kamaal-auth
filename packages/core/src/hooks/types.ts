@@ -34,8 +34,6 @@ export interface AuthUser {
 
 export interface AuthSession {
   signInMethod?: SignInMethod;
-  /** Methods allowed at sign-in. Persist this set for mixed policies and copy it into every JWT. */
-  signInMethods?: readonly SignInMethod[];
   expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;

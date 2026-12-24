@@ -13,7 +13,7 @@ const engine = createAuthEngine({ config, hooks });
 
 Only trust headers overwritten by your ingress. Omit the list for untrusted clients. Set baseURL separately if the issuer differs from the public origin. Mount the Core adapter at config.basePath and point jwt.jwksUrl at its /jwks endpoint. Keep provider endpoints private. Core verifies the JWT and Apple audiences. Supply appleRepository to enable verified Apple sign-in. Keep preferences and Pro access in session extras.
 
-Before rollout add nullable text columns signInMethod and signInMethods to the Better Auth session schema. The latter stores the JSON policy at creation. Use Better Auth migrations for your adapter including the JWT plugin tables. Existing email-only sessions can retain null fields. As in Better Auth, opaque session tokens are bearer secrets even without the cookie signature.
+Add the nullable text field `signInMethod` to the Better Auth session schema. Older `signInMethods` columns can be removed once all servers have upgraded. Use Better Auth migrations for your adapter including the JWT plugin tables. Existing email-only sessions can retain null fields. As in Better Auth, opaque session tokens are bearer secrets even without the cookie signature.
 
 ## Optional user features
 
@@ -58,7 +58,7 @@ hooks.validateVerifiedSession = (_, { sid }) => sessions.findById(sid);
 const engine = createAuthEngine({ config, hooks });
 const policy = createAuthPolicy(config);
 policy.allowsSignIn(SignInMethod.Email);
-policy.allowsSession(session.signInMethod, session.signInMethods);
+policy.allowsSession(session.signInMethod);
 ```
 
 Without the hook, JWTs retain their original lifetime. Deploy sid issuance before requiring live checks or plan for sign-in again.
