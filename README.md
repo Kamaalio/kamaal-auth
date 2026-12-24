@@ -67,13 +67,13 @@ Pass the same `{ config, hooks }` to Core's `createAuthEngine`. Use `createAuthP
 
 ### Migrating custom Better Auth hooks
 
-1. Add nullable text fields `signInMethod` and `signInMethods` to the Better Auth session schema and migrate the JWT plugin tables.
+1. Add the nullable text field `signInMethod` to the Better Auth session schema and migrate the JWT plugin tables.
 2. Replace custom provider initialization, signed cookie handling, token issuance and JWKS queries with
    `createBetterAuthIntegration`. Expose the Kamaal Auth routes and keep the provider handler private.
 3. Choose `['email']` (the default), `['apple']` or both. For Apple, set `config.appleAudiences` and pass an
    `appleRepository` implementing Core's `AppleIdentityRepository`. The repository reserves nonces and atomically
    creates users and accounts. Core resolves returning users by verified Apple subject, even without an email.
-   Changing the allowed set can require users to sign in again. See the [Apple setup guide](docs/sign-in-with-apple.md).
+   Sessions remain valid while their sign-in method is allowed. See the [Apple setup guide](docs/sign-in-with-apple.md).
 4. For immediate revocation, set `hooks.validateVerifiedSession = (_, { sid }) => sessions.findById(sid)`
    before creating the module. Return the live `{ id, userId, expiresAt }` or `null`. Core verifies the JWT once,
    then rejects missing, expired or mismatched sessions and failed lookups. Deploy tokens with `sid` before

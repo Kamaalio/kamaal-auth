@@ -94,7 +94,6 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
       name: user.name,
       emailVerified: user.emailVerified,
       signInMethod: session.signInMethod,
-      signInMethods: session.signInMethods,
       sessionExpiresAt: Math.floor(session.expiresAt.getTime() / 1000),
       sessionCreatedAt: Math.floor(session.createdAt.getTime() / 1000),
       sessionUpdatedAt: Math.floor(session.updatedAt.getTime() / 1000),
@@ -133,13 +132,12 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
     return cookie.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`))?.[1] ?? null;
   }
 
-  async function startSession(user: StoredUser, signInMethods?: readonly SignInMethod[]): Promise<AuthCredentials> {
+  async function startSession(user: StoredUser): Promise<AuthCredentials> {
     const sessionToken = `session_${crypto.randomUUID()}`;
     const now = new Date();
     sessions.set(sessionToken, {
       userId: user.id,
       signInMethod: SignInMethod.Email,
-      ...(signInMethods && signInMethods.length > 1 && { signInMethods }),
       createdAt: now,
       updatedAt: now,
       expiresAt: new Date(now.getTime() + sessionExpiresInSeconds * 1000),
@@ -164,7 +162,7 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
   }
 
   const hooks: AuthHooks = {
-    async signUp(_c, input: EmailPasswordSignUpInput, signInMethods) {
+    async signUp(_c, input: EmailPasswordSignUpInput) {
       if (users.has(input.email)) {
         return {
           ok: false,
@@ -185,16 +183,16 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
       };
       users.set(user.email, user);
 
-      return { ok: true, value: { user: toAuthUser(user), credentials: await startSession(user, signInMethods) } };
+      return { ok: true, value: { user: toAuthUser(user), credentials: await startSession(user) } };
     },
 
-    async signIn(_c, input: EmailPasswordSignInInput, signInMethods) {
+    async signIn(_c, input: EmailPasswordSignInInput) {
       const user = users.get(input.email);
       if (user == null || user.password !== input.password) {
         return { ok: false, error: { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' } };
       }
 
-      return { ok: true, value: { user: toAuthUser(user), credentials: await startSession(user, signInMethods) } };
+      return { ok: true, value: { user: toAuthUser(user), credentials: await startSession(user) } };
     },
 
     async signOut(c) {
@@ -235,7 +233,6 @@ export async function createInMemoryAuth(options: InMemoryAuthOptions = {}): Pro
           user: toAuthUser(user),
           session: {
             ...(session.signInMethod && { signInMethod: session.signInMethod }),
-            ...(session.signInMethods && { signInMethods: session.signInMethods }),
             expiresAt: session.expiresAt,
             createdAt: session.createdAt,
             updatedAt: session.updatedAt,

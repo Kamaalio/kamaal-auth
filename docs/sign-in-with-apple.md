@@ -27,11 +27,8 @@ A web redirect, Services ID and private signing key are unnecessary for this ver
    issuance and refresh. Use the same session credential for `getSession` and `issueToken`.
    Omitted or empty configuration defaults to email. Email-only servers accept missing or null legacy
    methods. Omit the claim when the session has no method.
-   The sign-up and sign-in hooks receive the allowed set as their third argument. For a mixed policy,
-   persist that set as `signInMethods` at sign-in. Return it on the session
-   from `getSession` and copy it into the signed JWT. Never rebuild it from current settings during refresh.
-   Core compares sets regardless of order. Adding or removing a method requires a new login. Without a
-   stored set, a marked session is treated as having been issued under its method alone.
+   Core checks the recorded method against the current configuration on session lookup and renewal.
+   Switching from email and Apple to Apple alone keeps Apple sessions valid and rejects email sessions.
 3. Implement `hooks.signInWithApple(context, identity)`. Core checks the signature, issuer, audience,
    expiration and SHA-256 nonce [before passing the identity to the hook](https://developer.apple.com/documentation/signinwithapple/verifying-a-user).
    Allow the server to fetch keys from `https://appleid.apple.com/auth/keys`.

@@ -37,12 +37,10 @@ export interface BetterAuthIntegrationOptions<T extends Definitions = Definition
   emailAndPassword?: BetterAuthOptions['emailAndPassword'];
 }
 const method = z.enum(SignInMethod);
-const policy = z.array(method).min(1);
 function binding(session: { id: string }) {
-  const fields = z.object({ signInMethod: method.nullish(), signInMethods: z.string().nullish() }).parse(session);
+  const fields = z.object({ signInMethod: method.nullish() }).parse(session);
   return {
     ...(fields.signInMethod && { signInMethod: fields.signInMethod }),
-    ...(fields.signInMethods != null && { signInMethods: policy.parse(JSON.parse(fields.signInMethods)) }),
   };
 }
 const userSchema = z.object({
@@ -112,7 +110,6 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       updateAge: config.session.updateAgeSeconds,
       additionalFields: {
         signInMethod: { type: 'string', required: false, input: false, defaultValue: SignInMethod.Email },
-        signInMethods: { type: 'string', required: false, input: false, defaultValue: JSON.stringify(methods) },
       },
     },
     plugins: [
@@ -273,7 +270,7 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       const session = await context.internalAdapter.createSession(
         user.id,
         false,
-        { signInMethod: SignInMethod.Apple, signInMethods: JSON.stringify(methods) },
+        { signInMethod: SignInMethod.Apple },
         true,
       );
       return authenticated(

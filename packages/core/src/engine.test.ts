@@ -115,8 +115,8 @@ describe('createAuthEngine', () => {
     expectOk(await engine.resolveSession(request));
     expectOk(await emailOnly.resolveSession(request));
     const marked = contextOf({ Authorization: `Bearer ${authToken}` });
-    expect(expectError(await configured.resolveSession(marked)).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
-    expect(resolve).not.toHaveBeenCalled();
+    expectOk(await configured.resolveSession(marked));
+    expect(resolve).toHaveBeenCalledTimes(1);
     expect(getSession).not.toHaveBeenCalled();
   });
 
@@ -151,13 +151,16 @@ describe('createAuthEngine', () => {
       throw new Error('Missing fixture session');
     }
     stored.signInMethod = SignInMethod.Apple;
+    const previous = await auth.store.signToken(sessionToken, {
+      claims: { signInMethod: SignInMethod.Apple, signInMethods: [SignInMethod.Email, SignInMethod.Apple] },
+    });
     const restricted = createAuthEngine({
       config: { ...auth.config, allowedSignInMethods: [SignInMethod.Apple], appleAudiences: ['com.example.app'] },
       hooks: { ...auth.hooks, signInWithApple: vi.fn() },
     });
     const renewed = expectOk(await restricted.issueToken(contextOf({ Authorization: `Bearer ${sessionToken}` })));
 
-    for (const token of [sessionToken, renewed.body.token]) {
+    for (const token of [sessionToken, previous, renewed.body.token]) {
       const session = expectOk(await restricted.resolveSession(contextOf({ Authorization: `Bearer ${token}` })));
       expect(session.session.sign_in_method).toBe(SignInMethod.Apple);
     }
@@ -176,7 +179,7 @@ describe('createAuthEngine', () => {
     }
   });
 
-  it('requires the same method set on session lookup, JWT verification and renewal', async () => {
+  it('keeps email sessions valid when Apple is added or removed', async () => {
     const { sessionToken } = await signUp();
     const mixed = createAuthEngine({
       config: {
@@ -190,13 +193,9 @@ describe('createAuthEngine', () => {
     const legacy = await auth.store.signToken(sessionToken, { claims: { signInMethod: null } });
     const jwt = contextOf({ Authorization: `Bearer ${legacy}` });
 
-    for (const result of [
-      await mixed.resolveSession(jwt),
-      await mixed.resolveSession(request),
-      await mixed.issueToken(request),
-    ]) {
-      expect(expectError(result).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
-    }
+    expect(expectError(await mixed.resolveSession(jwt)).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
+    expectOk(await mixed.resolveSession(request));
+    expectOk(await mixed.issueToken(request));
 
     const signedIn = expectOk(await mixed.signIn(contextOf(), SIGN_UP_INPUT));
     const credentials = parseCredentialHeaders(signedIn.headers ?? new Headers());
@@ -209,13 +208,9 @@ describe('createAuthEngine', () => {
 
     expectOk(await mixed.resolveSession(current));
     expectOk(await mixed.resolveSession(access));
-    for (const result of [
-      await engine.resolveSession(access),
-      await engine.resolveSession(current),
-      await engine.issueToken(current),
-    ]) {
-      expect(expectError(result).code).toBe(AUTH_ERROR_CODES.signInMethodNotAllowed);
-    }
+    expectOk(await engine.resolveSession(access));
+    expectOk(await engine.resolveSession(current));
+    expectOk(await engine.issueToken(current));
   });
 
   it('requires a configured Apple adapter', () => {

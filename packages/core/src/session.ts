@@ -1,7 +1,7 @@
 import { type JWTPayload, type JWTVerifyGetKey, createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 
-import { MethodSchema, MethodsSchema, type SignInMethod } from './methods.js';
+import { MethodSchema, type SignInMethod } from './methods.js';
 import type { AuthConfig } from './config.js';
 import { AUTH_EVENTS } from './logging/index.js';
 import { STATUS_CODES } from './constants.js';
@@ -31,7 +31,6 @@ export interface AuthSessionResponse<TExtras = Record<string, JsonValue>> {
 const AuthJWTPayloadSchema = z
   .object({
     signInMethod: MethodSchema.nullish(),
-    signInMethods: MethodsSchema.shape.allowed_sign_in_methods.optional(),
     sub: z.string(),
     email: z.email(),
     name: z.string(),
@@ -50,7 +49,7 @@ export interface SessionResolverOptions {
   config: AuthConfig;
   render: AuthErrorRenderer;
   remoteJwks: JWTVerifyGetKey;
-  validatePolicy?: (c: AuthHookContext, method?: SignInMethod, issued?: readonly SignInMethod[]) => void;
+  validatePolicy?: (c: AuthHookContext, method?: SignInMethod) => void;
 }
 
 /**
@@ -130,7 +129,7 @@ async function resolveSessionFromJwt(
   }
 
   const claims = parsed.data;
-  options.validatePolicy?.(c, claims.signInMethod ?? undefined, claims.signInMethods);
+  options.validatePolicy?.(c, claims.signInMethod ?? undefined);
   if (options.hooks.validateVerifiedSession) {
     const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
     const verified = z
@@ -212,7 +211,7 @@ async function resolveSessionFromHook(
   }
 
   const { user, session } = result.value;
-  options.validatePolicy?.(c, session.signInMethod, session.signInMethods);
+  options.validatePolicy?.(c, session.signInMethod);
   if (result.value.enabledFeatures) {
     c.setEnabledFeatures?.(result.value.enabledFeatures);
   }

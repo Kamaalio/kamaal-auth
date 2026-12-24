@@ -12,6 +12,12 @@ it('loads private assignments with the live session for both credential types', 
   ]);
   onTestFinished(instance.close);
   const { auth, featureIsEnabled, db, config, hooks } = instance;
+  const columns = db
+    .prepare('PRAGMA table_info(session)')
+    .all()
+    .map(row => row.name);
+  expect(columns).toContain('signInMethod');
+  expect(columns).not.toContain('signInMethods');
   expectTypeOf(featureIsEnabled).parameter(1).toEqualTypeOf<'earlyAccess'>();
   const app = new StandardOpenAPIHono<AuthHonoEnv>();
   const module = createAuthModule({ config, hooks });
@@ -52,7 +58,9 @@ it('loads private assignments with the live session for both credential types', 
     }),
   );
   expect(results).toEqual([{ enabled: true }, { enabled: false }]);
-  expect(decodeJwt(response.headers.get('set-auth-token') ?? '')).not.toHaveProperty('enabledFeatures');
+  const claims = decodeJwt(response.headers.get('set-auth-token') ?? '');
+  expect(claims).not.toHaveProperty('signInMethods');
+  expect(claims).not.toHaveProperty('enabledFeatures');
   await auth.api.removeFeature({ body });
   await check(false);
   await auth.api.revokeSessions({ headers: new Headers(credentials[0]?.headers) });
