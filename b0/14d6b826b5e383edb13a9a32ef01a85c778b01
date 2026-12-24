@@ -1,0 +1,50 @@
+packages/hono/src/env.ts
+  s_4205944e1c69d0::t_fee12a34de2192 7
+packages/better-auth/README.md
+  s_4205944e1c69d0::t_0a8697c6142543 18-51
+pnpm-lock.yaml
+  s_4205944e1c69d0::t_24cac2750d8f47 179-181,195-196,259-261,274,327,362-363,368,376-377,379,386-387,389,396-397,399,402-403,405,412-413,415,425-426,428,432-433,457-461,1012-1013,1071-1072,1417,1419,1422,1428,1430-1431,1433,1435-1436,1440,1442-1443,1445,1447-1448,1450,1452-1453,1455,1457-1458,1461,1485-1489,1775,1777-1784,1788,1799,1801
+packages/hono/src/factory.ts
+  s_4205944e1c69d0::t_c8ef0fa24e382a 169
+packages/better-auth/package.json
+  s_4205944e1c69d0::t_419e79e72555f0 40
+  s_4205944e1c69d0::t_2fa197ccd725cb 29
+packages/hono/src/tests/integration/better-auth-harness.ts
+  s_06cf8a7d6e23d8::t_59c93e3e2a0524 3,12-15,30
+packages/core/src/hooks/types.ts
+  s_4205944e1c69d0::t_3c33676b9bb49f 23-24,100,135
+pnpm-workspace.yaml
+  s_4205944e1c69d0::t_419e79e72555f0 11,24
+  s_4205944e1c69d0::t_02a5eb47375197 22-23
+  s_4205944e1c69d0::t_0a49697479b581 10
+packages/better-auth/src/index.ts
+  s_4205944e1c69d0::t_613b912e73f64e 1-2,16,21-31,65-85,92-96,105-108,119,208-210,216,241-264,280,285-291
+packages/core/src/session.ts
+  s_4205944e1c69d0::t_50795b883e2291 158-160,216-218
+packages/hono/src/tests/integration/features.test.ts
+  s_06cf8a7d6e23d8::t_1aeb5d87de0aca 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b014d6b826b5e383edb13a9a32ef01a85c778b01",
+  "prompts": {},
+  "sessions": {
+    "s_06cf8a7d6e23d8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a93c-97ed-7e93-b5d1-765b971c8a5a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_4205944e1c69d0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a89e-2b28-77a2-9a0d-91b7408206c2",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": null
+    }
+  }
+}
