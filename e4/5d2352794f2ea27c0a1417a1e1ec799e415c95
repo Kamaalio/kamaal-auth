@@ -1,0 +1,34 @@
+Sources/KamaalAuthUI/Views/SupportViews/AuthSignInHeader.swift
+  s_029efa5241b6d2::t_aad9e1049cc470 14
+  s_029efa5241b6d2::t_2b1e9e567d992d 9-13,15-18
+Package.swift
+  s_029efa5241b6d2::t_cf45967382a25a 117
+Tests/KamaalAuthUITests/Fixtures.xcassets/TestLogo.imageset/Contents.json
+  s_029efa5241b6d2::t_cf45967382a25a 1-6
+Tests/KamaalAuthUITests/AuthSignInScreenSnapshotTests.swift
+  s_029efa5241b6d2::t_2b1e9e567d992d 20-41
+Tests/KamaalAuthUITests/KamaalAuthConfigurationTests.swift
+  s_029efa5241b6d2::t_0f227ccef832d2 1-23
+Sources/KamaalAuthUI/KamaalAuthConfiguration.swift
+  s_029efa5241b6d2::t_2b1e9e567d992d 2,19,21-22,41,51
+Tests/KamaalAuthUITests/Fixtures.xcassets/Contents.json
+  s_029efa5241b6d2::t_cf45967382a25a 1
+README.md
+  s_029efa5241b6d2::t_0f227ccef832d2 241-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e45d2352794f2ea27c0a1417a1e1ec799e415c95",
+  "prompts": {},
+  "sessions": {
+    "s_029efa5241b6d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aeb7-e909-7353-a5de-b60031e57e42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
