@@ -114,6 +114,7 @@ let package = Package(
                 .product(name: "SnapshotTesting", package: "swift-snapshot-testing"),
             ],
             exclude: ["__Snapshots__"],
+            resources: [.process("Fixtures.xcassets")],
             swiftSettings: swiftSettings,
         ),
     ]

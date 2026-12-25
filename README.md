@@ -238,6 +238,28 @@ Text("Signed in")
     .kamaalAuth(auth)
 ```
 
+To show a full-color logo on both sign-in and sign-up, add a regular image set named `MintomoLogo` to the app's
+asset catalog and supply the logo where you present the authentication flow:
+
+```swift
+import KamaalAuth
+import SwiftUI
+
+Text("Signed in").kamaalAuth(auth) {
+    Image("MintomoLogo")
+        .renderingMode(.original)
+        .resizable()
+        .scaledToFit()
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(width: 72, height: 72)
+        .accessibilityHidden(true)
+}
+```
+
+For a Swift package asset, use `Image("MintomoLogo", bundle: .module)` inside the target that owns the image.
+The trailing view builder controls sizing and styling on both screens. Omit it to keep the default tinted SF Symbol.
+To migrate from `symbolName: "star"`, supply `{ Image(systemName: "star").font(.system(size: 52)).foregroundStyle(.tint) }`.
+
 Because the requests live in your app, this package has no HTTP stack, no transport, and no knowledge of your code
 generation. Its only dependency is `KamaalSwift`.
 
