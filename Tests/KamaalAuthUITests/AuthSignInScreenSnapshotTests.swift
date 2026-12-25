@@ -17,6 +17,40 @@ struct AuthSignInScreenSnapshotTests {
         await snapshot([.email, .apple], testName: #function)
     }
 
+    @Test
+    func `Renders sign in with a custom logo`() async {
+        await snapshotLogo(mode: .login, testName: #function)
+    }
+
+    @Test
+    func `Renders sign up with a custom logo`() async {
+        await snapshotLogo(mode: .signUp, testName: #function)
+    }
+
+    private func snapshotLogo(mode: AuthSignInScreenModel.Mode, testName: String) async {
+        func logo() -> some View {
+            Image("TestLogo", bundle: .module)
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(width: 72, height: 72)
+                .accessibilityHidden(true)
+        }
+        let auth = KamaalAuth(
+            client: PreviewKamaalAuthClient(), configuration: configuration,
+            cachedSessionStore: CachedUserSessionStoreSpy())
+        let model = AuthSignInScreenModel(configuration: configuration)
+        model.mode = mode
+        await assertScreenSnapshot(testName: testName) {
+            if mode == .login {
+                Text("Signed in").kamaalAuth(auth, logo: logo)
+            } else {
+                NavigationStack { AuthSignInScreen(model: model, logo: logo) }.environment(auth)
+            }
+        }
+    }
+
     private func snapshot(_ methods: [SignInMethod], testName: String) async {
         let auth = KamaalAuth(
             client: PreviewKamaalAuthClient(methods: methods),

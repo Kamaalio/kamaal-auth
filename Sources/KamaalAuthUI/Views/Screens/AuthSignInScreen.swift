@@ -1,20 +1,21 @@
 import SwiftUI
 
-struct AuthSignInScreen: View {
+struct AuthSignInScreen<Logo: View>: View {
     @Environment(KamaalAuth.self) private var auth
     @State private var model: AuthSignInScreenModel
     @FocusState private var focusedField: AuthValidationField?
     @FocusState private var submitFocused: Bool
     private let initialFocus: AuthValidationField?
 
-    init(model: AuthSignInScreenModel, initialFocus: AuthValidationField? = nil) {
+    private let logo: @MainActor () -> Logo
+
+    init(
+        model: AuthSignInScreenModel, initialFocus: AuthValidationField? = nil,
+        @ViewBuilder logo: @escaping @MainActor () -> Logo = { AuthDefaultLogo() }
+    ) {
         _model = State(initialValue: model)
         self.initialFocus = initialFocus
-    }
-
-    init(configuration: KamaalAuthConfiguration) {
-        _model = State(initialValue: AuthSignInScreenModel(configuration: configuration))
-        initialFocus = nil
+        self.logo = logo
     }
 
     var body: some View {
@@ -33,7 +34,7 @@ struct AuthSignInScreen: View {
                 VStack(spacing: 24) {
                     AuthSignInHeader(
                         mode: auth.allowedSignInMethods.contains(.email) ? model.mode : .login,
-                        configuration: auth.configuration)
+                        configuration: auth.configuration, logo: logo())
                     if auth.requiresSignInAgain {
                         Text(
                             "Your previous sign-in method is no longer available. Sign in again to continue.",
