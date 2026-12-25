@@ -1,0 +1,51 @@
+Package.swift
+  s_029efa5241b6d2::t_cf45967382a25a 117
+Tests/KamaalAuthUITests/AuthGateTests.swift
+  s_029efa5241b6d2::t_73e41ce1b58040 1-25
+Sources/KamaalAuthUI/Views/SupportViews/AuthSignInHeader.swift
+  s_d5a4dfaec478bc::t_e2aa914f215ff9 22-23
+  s_029efa5241b6d2::t_b43cabc8fb4dbb 3,7-8,11,18-21
+README.md
+  s_029efa5241b6d2::t_0f227ccef832d2 241,243-247,257-258,262
+  s_029efa5241b6d2::t_b43cabc8fb4dbb 242,248
+  s_029efa5241b6d2::t_a18c8420b23f5f 249-256,259-261
+Tests/KamaalAuthUITests/AuthSignInScreenSnapshotTests.swift
+  s_029efa5241b6d2::t_b43cabc8fb4dbb 31,46-50
+  s_029efa5241b6d2::t_a18c8420b23f5f 32-39
+  s_029efa5241b6d2::t_2b1e9e567d992d 20-30,40,42-45,51-53
+  s_029efa5241b6d2::t_73e41ce1b58040 41
+Sources/KamaalAuthUI/Views/AuthGate.swift
+  s_029efa5241b6d2::t_73e41ce1b58040 64-66
+  s_029efa5241b6d2::t_b43cabc8fb4dbb 11-35,38,41,43-46
+  s_d5a4dfaec478bc::t_e2aa914f215ff9 42
+Tests/KamaalAuthUITests/Fixtures.xcassets/Contents.json
+  s_029efa5241b6d2::t_cf45967382a25a 1
+Tests/KamaalAuthUITests/Fixtures.xcassets/TestLogo.imageset/Contents.json
+  s_029efa5241b6d2::t_cf45967382a25a 1-6
+Sources/KamaalAuthUI/Views/Screens/AuthSignInScreen.swift
+  s_029efa5241b6d2::t_b43cabc8fb4dbb 3,10-15,18,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1ac3cc38f3dd5a05371153486f87c35b47443772",
+  "prompts": {},
+  "sessions": {
+    "s_029efa5241b6d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2aeb7-e909-7353-a5de-b60031e57e42",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": null
+    },
+    "s_d5a4dfaec478bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019fe18c-8586-7301-8d01-ccacbf16b097",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
