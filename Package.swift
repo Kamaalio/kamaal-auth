@@ -80,7 +80,7 @@ let package = Package(
                 "KamaalAuthCore",
                 "KamaalAuthClient",
             ],
-            resources: [.process("Localizable.xcstrings")],
+            resources: [.process("Localizable.xcstrings"), .process("PrivacyInfo.xcprivacy")],
             swiftSettings: swiftSettings,
         ),
         .testTarget(
@@ -105,6 +105,10 @@ let package = Package(
                 "KamaalAuthTestSupport",
             ],
             swiftSettings: swiftSettings,
+        ),
+        .testTarget(
+            name: "KamaalAuthUIPrivacyTests",
+            dependencies: ["KamaalAuthUI"],
         ),
         .testTarget(
             name: "KamaalAuthUITests",
