@@ -1,0 +1,21 @@
+Sources/KamaalAuthUI/PrivacyInfo.xcprivacy
+  s_ef4d5113dd68e7::t_3e81012e7c26f7 5-8
+Tests/KamaalAuthUIPrivacyTests/PrivacyManifestTests.swift
+  s_ef4d5113dd68e7::t_a30ee9450942c1 8,12-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "598c14bfd8aafc9ac80c33887ae5b40f8fb388a9",
+  "prompts": {},
+  "sessions": {
+    "s_ef4d5113dd68e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b93d-7454-7a00-baec-341ef15fc5a7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
