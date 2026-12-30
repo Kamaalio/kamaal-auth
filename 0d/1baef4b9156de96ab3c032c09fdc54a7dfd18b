@@ -1,0 +1,28 @@
+packages/hono/package.json
+  s_69bf72ab2e6cc4::t_99c18727a778a2 46
+README.md
+  s_69bf72ab2e6cc4::t_29e765b31a679e 146-148
+pnpm-lock.yaml
+  s_69bf72ab2e6cc4::t_3dad769d4bb5ae 193-194,322,472-473,476-479,1521
+packages/hono/src/factory.ts
+  s_69bf72ab2e6cc4::t_3a3904b3c3a456 1-2,33-45,53,105
+pnpm-workspace.yaml
+  s_69bf72ab2e6cc4::t_7695740b20d2bf 6
+  s_69bf72ab2e6cc4::t_d3cd6cd28f8c47 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d1baef4b9156de96ab3c032c09fdc54a7dfd18b",
+  "prompts": {},
+  "sessions": {
+    "s_69bf72ab2e6cc4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c352-8c0b-7d33-a927-0e61fe0a5dd6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
