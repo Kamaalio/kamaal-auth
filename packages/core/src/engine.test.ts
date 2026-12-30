@@ -4,7 +4,7 @@ import { decodeJwt, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { z } from 'zod';
 
 import { AUTH_ERROR_CODES, AUTH_HEADER_NAMES, STATUS_CODES } from './constants.js';
-import { createAuthEngine, type AuthEngine, type AuthOutcome } from './engine.js';
+import { createAuthEngine, type AuthEngine, type AuthOutcome, type SessionExtras } from './engine.js';
 import { AuthError, type AuthErrorInfo } from './errors/index.js';
 import { parseCredentialHeaders } from './headers/credentials.js';
 import type { AuthCredentials, AuthHookContext } from './hooks/types.js';
@@ -299,6 +299,38 @@ describe('createAuthEngine', () => {
     expect(() => createAuthEngine({ config, hooks: auth.hooks })).toThrow();
   });
 
+  it('rejects reserved session fields at compile time', () => {
+    const schema = z.object({ id: z.string() });
+
+    expectTypeOf<SessionExtras<typeof schema>['schema']>().toBeNever();
+  });
+
+  it('rejects dynamically declared reserved session fields at registration', () => {
+    const field: string = 'id';
+
+    expect(() =>
+      createAuthEngine({
+        hooks: auth.hooks,
+        config: auth.config,
+        sessionExtras: {
+          schema: z.object({ [field]: z.string() }),
+          resolve: async () => ({ id: 'other' }),
+        },
+      }),
+    ).toThrow('reserved');
+  });
+
+  it('rejects invalid session resolver output', async () => {
+    const engineWithExtras = createAuthEngine({
+      hooks: auth.hooks,
+      config: auth.config,
+      sessionExtras: {
+        schema: z.object({ enabled: z.boolean().refine(Boolean) }),
+        resolve: async () => ({ enabled: false }),
+      },
+    });
+    await expect(engineWithExtras.signUp(contextOf(), SIGN_UP_INPUT)).rejects.toThrow('Invalid session extras');
+  });
   it('preserves the inferred extras through credentials and session responses', async () => {
     const typed = createAuthEngine({
       hooks: auth.hooks,

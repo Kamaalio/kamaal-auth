@@ -3,7 +3,7 @@ packages:
 
 catalog:
   '@kamaal111/oxlint-plugin-anti-slop': '^0.0.5'
-  '@kamaalio/hono-standard-openapi': '^0.8.0'
+  '@kamaalio/hono-standard-openapi': '^0.9.0'
   '@oxlint/plugins': '^1.99.0'
   '@standard-schema/spec': '^1.1.0'
   '@types/node': '^26.6.12'
@@ -22,4 +22,4 @@ catalog:
 
 minimumReleaseAgeExclude:
   - '@kamaalio/better-auth-features@0.2.0'
-  - '@kamaalio/hono-standard-openapi@0.8.0'
+  - '@kamaalio/hono-standard-openapi@0.9.0'

@@ -190,8 +190,8 @@ catalogs:
       specifier: ^0.2.0
       version: 0.2.0
     '@kamaalio/hono-standard-openapi':
-      specifier: ^0.8.0
-      version: 0.8.0
+      specifier: ^0.9.0
+      version: 0.9.0
     '@oxlint/plugins':
       specifier: ^1.99.0
       version: 1.99.0
@@ -319,7 +319,7 @@ importers:
     devDependencies:
       '@kamaalio/hono-standard-openapi':
         specifier: 'catalog:'
-        version: 0.8.0(@standard-schema/spec@1.1.0)(hono@5.0.5)
+        version: 0.9.0(@standard-schema/spec@1.1.0)(hono@5.0.5)
       '@kamaalio/kamaal-auth-better-auth':
         specifier: workspace:*
         version: link:../better-auth
@@ -469,8 +469,8 @@ packages:
     peerDependencies:
       better-auth: ^1.7.31
 
-  '@kamaalio/hono-standard-openapi@0.8.0':
-    resolution: {integrity: sha512-l8iCT3dHTPEuRUA2k30vJEDE2Rzb/+o31RvC9Hs0346hX33BO1fch38hKhVbBjyvg2EnE81ZzoNPSf+lg+ZU5w==}
+  '@kamaalio/hono-standard-openapi@0.9.0':
+    resolution: {integrity: sha512-B4UirmX7rHW7eIh7TRvyijhL7PEsAqVhcEZHBnOXnA88Re39cRwqfKk8ufWT46bFA2VYtpE8CxcyFmblVir8ng==}
     peerDependencies:
       hono: ^4.11.2 || ^5.0.0
       js-yaml: ^5.6.2
@@ -1518,7 +1518,7 @@ snapshots:
       better-auth: 1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
       zod: 4.6.7
 
-  '@kamaalio/hono-standard-openapi@0.8.0(@standard-schema/spec@1.1.0)(hono@5.0.5)':
+  '@kamaalio/hono-standard-openapi@0.9.0(@standard-schema/spec@1.1.0)(hono@5.0.5)':
     dependencies:
       '@hono/standard-validator': 0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.5)
       hono: 5.0.5

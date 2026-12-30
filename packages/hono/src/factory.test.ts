@@ -388,7 +388,7 @@ describe('jwks', () => {
 });
 
 describe('session extras', () => {
-  const PreferencesSchema = z.object({
+  const PreferencesSchema = z.strictObject({
     preferred_currency: z.string(),
     has_preferred_currency_preference: z.boolean(),
   });
@@ -536,37 +536,39 @@ describe('session extras from a non-Zod Standard Schema library', () => {
     expect(schema['~standard'].validate(null)).toMatchObject({ issues: [{ message: expect.any(String) }] });
   });
 
-  it('folds extras into responses and the OpenAPI document without Zod ever validating them', async () => {
-    const NicknameSchema = standardObjectSchema({ nickname: { type: 'string' } });
-    const auth = await createInMemoryAuth();
-    const module = createAuthModule({
-      hooks: auth.hooks,
-      config: auth.config,
-      sessionExtras: {
-        schema: NicknameSchema,
-        resolve: async () => ({ nickname: 'Ada' }),
-      },
-    });
+  it.each([standardObjectSchema({ nickname: { type: 'string' } }), z.strictObject({ nickname: z.string() })])(
+    'composes session extensions independently',
+    async NicknameSchema => {
+      const auth = await createInMemoryAuth();
+      const module = createAuthModule({
+        hooks: auth.hooks,
+        config: auth.config,
+        sessionExtras: {
+          schema: NicknameSchema,
+          resolve: async () => ({ nickname: 'Ada' }),
+        },
+      });
 
-    const app = new StandardOpenAPIHono<AuthHonoEnv>();
-    app.route(BASE_PATH, module.router);
-    app.doc('/spec.json', { openapi: '3.1.0', info: { title: 'Test', version: '1' } });
+      const app = new StandardOpenAPIHono<AuthHonoEnv>();
+      app.route(BASE_PATH, module.router);
+      app.doc('/spec.json', { openapi: '3.1.0', info: { title: 'Test', version: '1' } });
 
-    const response = await app.request(new Request(`${ORIGIN}${BASE_PATH}/sign-up/email`, jsonInit(SIGN_UP_BODY)));
-    const body = await response.json();
-    expect(body.user).toMatchObject({ nickname: 'Ada' });
-    const contract = module.schemas.AuthResponseSchema['~standard'];
-    expect(await contract.validate(body)).toMatchObject({ value: { user: { nickname: 'Ada' } } });
-    expect(await contract.validate({ ...body, user: { ...body.user, nickname: 42 } })).toMatchObject({
-      issues: [{ path: ['user'] }],
-    });
-    expect(contract.jsonSchema.output({ target: 'draft-2020-12' })).toHaveProperty('allOf');
+      const response = await app.request(new Request(`${ORIGIN}${BASE_PATH}/sign-up/email`, jsonInit(SIGN_UP_BODY)));
+      const body = await response.json();
+      expect(body.user).toMatchObject({ nickname: 'Ada' });
+      const contract = module.schemas.AuthResponseSchema['~standard'];
+      expect(await contract.validate(body)).toMatchObject({ value: { user: { nickname: 'Ada' } } });
+      expect(await contract.validate({ ...body, user: { ...body.user, nickname: 42 } })).toMatchObject({
+        issues: [{ path: expect.arrayContaining(['user']) }],
+      });
+      expect(contract.jsonSchema.output({ target: 'draft-2020-12' })).toHaveProperty('allOf');
 
-    const spec = await (await app.request(`${ORIGIN}/spec.json`)).json();
-    const signUpResponseSchema =
-      spec.paths[`${BASE_PATH}/sign-up/email`].post.responses['201'].content['application/json'].schema;
-    expect(signUpResponseSchema.allOf[1].properties.user.properties).toMatchObject({ nickname: { type: 'string' } });
-  });
+      const spec = await (await app.request(`${ORIGIN}/spec.json`)).json();
+      const signUpResponseSchema =
+        spec.paths[`${BASE_PATH}/sign-up/email`].post.responses['201'].content['application/json'].schema;
+      expect(signUpResponseSchema.allOf[1].properties.user.properties).toMatchObject({ nickname: { type: 'string' } });
+    },
+  );
 });
 
 describe('consumer-supplied router', () => {

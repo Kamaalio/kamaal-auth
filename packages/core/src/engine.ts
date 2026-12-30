@@ -1,5 +1,5 @@
 import { createAuthPolicy } from './policy.js';
-import type { StandardSchemaV1 } from '@standard-schema/spec';
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
 import { createRemoteJWKSet, decodeJwt } from 'jose';
 
 import { SignInMethod, verifyApple, type AppleSignInInput } from './methods.js';
@@ -24,7 +24,7 @@ import type {
 import type { JsonValue } from './json-value.js';
 import { AUTH_EVENTS, type AuthEvent } from './logging/index.js';
 import { EmailPasswordSignInSchema, EmailPasswordSignUpSchema, type SignOutResponse } from './schemas/payloads.js';
-import { type AuthSchemas, buildAuthSchemas } from './schemas/responses.js';
+import { type BaseUser, type AuthSchemas, buildAuthSchemas } from './schemas/responses.js';
 import { type AuthSessionResponse, type SessionResolverOptions, resolveSession } from './session.js';
 import { bearerTokenFrom, getCredentialKind, toISO8601String } from './utils/index.js';
 
@@ -63,7 +63,8 @@ export interface SessionExtras<TExtrasSchema extends SessionExtrasSchema = Sessi
    * Any Standard Schema library works — the adapter composes it alongside the package's own user schema rather
    * than merging shapes, so this schema never needs to be a Zod schema.
    */
-  schema: TExtrasSchema;
+  schema: TExtrasSchema &
+    (Extract<keyof StandardSchemaV1.InferOutput<TExtrasSchema>, keyof BaseUser> extends never ? unknown : never);
   /** Return type is pinned to `schema`, so the two cannot drift apart. */
   resolve: (
     c: AuthHookContext<TLocals>,
@@ -176,6 +177,22 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   const { hooks, config } = options;
   const render = config.errorResponse ?? defaultAuthErrorRenderer;
   const schemas = buildAuthSchemas();
+  function checkExtras(value: StandardSchemaV1.InferInput<StandardSchemaV1>) {
+    if (
+      !value ||
+      !(value instanceof Object) ||
+      Array.isArray(value) ||
+      Object.keys(value).some(key => Object.hasOwn(schemas.UserSchema.shape, key))
+    ) {
+      throw new TypeError('Expected session extras without reserved user fields');
+    }
+  }
+  const extension: (StandardSchemaV1['~standard'] & Partial<StandardJSONSchemaV1['~standard']>) | undefined =
+    options.sessionExtras?.schema['~standard'];
+  const fields = extension?.jsonSchema?.input({ target: 'draft-2020-12' }).properties;
+  if (fields) {
+    checkExtras(fields);
+  }
   const { methods, allowsSession } = createAuthPolicy(config);
   const audiences = config.appleAudiences?.filter(value => value.trim().length) ?? [];
   if (methods.includes(SignInMethod.Apple) && (!hooks.signInWithApple || !audiences.length)) {
@@ -233,7 +250,13 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
 
     const extras = await sessionExtras.resolve(c, { userId: user.id });
 
-    return { ...user, ...extras };
+    checkExtras(extras);
+    const parsed = await sessionExtras.schema['~standard'].validate(extras);
+    if (parsed.issues) {
+      throw new TypeError('Invalid session extras');
+    }
+    checkExtras(parsed.value);
+    return { ...user, ...parsed.value };
   }
 
   /** Only {@link AuthError} is an expected failure; anything else is a bug and keeps unwinding. */
