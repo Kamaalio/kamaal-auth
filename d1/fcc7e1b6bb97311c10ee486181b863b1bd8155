@@ -1,0 +1,21 @@
+packages/core/src/engine.ts
+  s_69bf72ab2e6cc4::t_e53cc8c8e0bd80 2,27,66-67,180-195,253-259
+packages/hono/src/factory.ts
+  s_69bf72ab2e6cc4::t_7f3cc01b134754 157-185,191-194,197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d1fcc7e1b6bb97311c10ee486181b863b1bd8155",
+  "prompts": {},
+  "sessions": {
+    "s_69bf72ab2e6cc4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c352-8c0b-7d33-a927-0e61fe0a5dd6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    }
+  }
+}
