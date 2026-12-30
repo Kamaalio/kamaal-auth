@@ -143,6 +143,9 @@ sessionExtras: {
 extraRoutes: (router, deps) => router.openapi(preferencesRoute(deps.schemas.SessionResponseSchema), handler),
 ```
 
+Both `deps.schemas.SessionResponseSchema` and `deps.schemas.AuthResponseSchema` implement Standard Schema
+and include the configured user fields.
+
 The schema output flows through sign-in, completed sign-up, and resolved sessions. Read it directly
 from the Hono module or the `getSession` dependency provided to `extraRoutes`. Both reuse the session
 resolved by the middleware.

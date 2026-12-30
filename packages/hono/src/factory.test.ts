@@ -553,7 +553,14 @@ describe('session extras from a non-Zod Standard Schema library', () => {
     app.doc('/spec.json', { openapi: '3.1.0', info: { title: 'Test', version: '1' } });
 
     const response = await app.request(new Request(`${ORIGIN}${BASE_PATH}/sign-up/email`, jsonInit(SIGN_UP_BODY)));
-    expect((await response.json()).user).toMatchObject({ nickname: 'Ada' });
+    const body = await response.json();
+    expect(body.user).toMatchObject({ nickname: 'Ada' });
+    const contract = module.schemas.AuthResponseSchema['~standard'];
+    expect(await contract.validate(body)).toMatchObject({ value: { user: { nickname: 'Ada' } } });
+    expect(await contract.validate({ ...body, user: { ...body.user, nickname: 42 } })).toMatchObject({
+      issues: [{ path: ['user'] }],
+    });
+    expect(contract.jsonSchema.output({ target: 'draft-2020-12' })).toHaveProperty('allOf');
 
     const spec = await (await app.request(`${ORIGIN}/spec.json`)).json();
     const signUpResponseSchema =

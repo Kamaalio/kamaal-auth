@@ -1,5 +1,5 @@
-import type { StandardSchemaV1 } from '@standard-schema/spec';
-import { StandardOpenAPIHono, allOf, objectSchema, type SchemaOrReference } from '@kamaalio/hono-standard-openapi';
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
+import { StandardOpenAPIHono, allOf, objectSchema } from '@kamaalio/hono-standard-openapi';
 import {
   AUTH_ROUTE_PATHS,
   type AuthConfig,
@@ -30,9 +30,19 @@ import { AUTH_SESSION_CONTEXT_KEY, type AuthHonoEnv } from './env.js';
 import { AuthHttpError } from './errors.js';
 import { buildAuthRoutes } from './routes.js';
 
-export type ComposedAuthSchemas = Omit<AuthSchemas, 'AuthResponseSchema' | 'SessionResponseSchema'> & {
-  AuthResponseSchema: SchemaOrReference;
-  SessionResponseSchema: SchemaOrReference;
+type Contract<T> = StandardSchemaV1<unknown, T> & StandardJSONSchemaV1<unknown, T>;
+
+type WithExtras<K extends 'AuthResponseSchema' | 'SessionResponseSchema', T> = StandardSchemaV1.InferOutput<
+  AuthSchemas[K]
+> & { user: T };
+
+/** The same extras contract drives validation, inference and OpenAPI. */
+export type ComposedAuthSchemas<T = Record<string, JsonValue>> = Omit<
+  AuthSchemas,
+  'AuthResponseSchema' | 'SessionResponseSchema'
+> & {
+  AuthResponseSchema: Contract<WithExtras<'AuthResponseSchema', T>>;
+  SessionResponseSchema: Contract<WithExtras<'SessionResponseSchema', T>>;
 };
 
 export interface AuthRouteDeps<
@@ -40,7 +50,7 @@ export interface AuthRouteDeps<
   E extends AuthHonoEnv = AuthHonoEnv,
   TExtras = Record<string, JsonValue>,
 > {
-  schemas: ComposedAuthSchemas;
+  schemas: ComposedAuthSchemas<TExtras>;
   requireSessionMiddleware: MiddlewareHandler<E>;
   getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
@@ -92,7 +102,7 @@ export interface AuthModule<
   requireSessionMiddleware: MiddlewareHandler<E>;
   getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
-  schemas: ComposedAuthSchemas;
+  schemas: ComposedAuthSchemas<TExtras>;
   config: AuthConfig;
 }
 
