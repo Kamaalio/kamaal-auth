@@ -100,3 +100,5 @@ The optional `fallback` hook receives unmatched GET and POST auth paths after th
 ## License
 
 MIT
+
+Session extensions are validated independently before merging. Strict object schemas are supported. Built-in user fields such as `id` and `email` are reserved.

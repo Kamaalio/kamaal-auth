@@ -154,15 +154,47 @@ export function createAuthModule<
   const { config } = engine;
 
   const sessionExtras = options.sessionExtras;
+  function extensionSchema(source: SessionExtrasSchema) {
+    const spec: StandardSchemaV1['~standard'] & Partial<StandardJSONSchemaV1['~standard']> = source['~standard'];
+    function describe(side: 'input' | 'output', opts: StandardJSONSchemaV1.Options) {
+      const doc = spec.jsonSchema?.[side](opts);
+      if (!doc) {
+        throw new TypeError('Session extras require JSON Schema for documentation');
+      }
+      const { additionalProperties: _closed, ...open } = doc;
+      return open;
+    }
+    return {
+      '~standard': {
+        ...source['~standard'],
+        jsonSchema: {
+          input: (opts: StandardJSONSchemaV1.Options) => describe('input', opts),
+          output: (opts: StandardJSONSchemaV1.Options) => describe('output', opts),
+        },
+        validate(value: StandardSchemaV1.InferInput<StandardSchemaV1>, opts?: StandardSchemaV1.Options) {
+          const extras =
+            value && value instanceof Object
+              ? Object.fromEntries(
+                  Object.entries(value).filter(([key]) => !Object.hasOwn(engine.schemas.UserSchema.shape, key)),
+                )
+              : value;
+          return spec.validate(extras, opts);
+        },
+      },
+    };
+  }
   const schemas: ComposedAuthSchemas =
     sessionExtras == null
       ? engine.schemas
       : {
           ...engine.schemas,
-          AuthResponseSchema: allOf([engine.schemas.AuthResponseSchema, objectSchema({ user: sessionExtras.schema })]),
+          AuthResponseSchema: allOf([
+            engine.schemas.AuthResponseSchema,
+            objectSchema({ user: extensionSchema(sessionExtras.schema) }),
+          ]),
           SessionResponseSchema: allOf([
             engine.schemas.SessionResponseSchema,
-            objectSchema({ user: sessionExtras.schema }),
+            objectSchema({ user: extensionSchema(sessionExtras.schema) }),
           ]),
         };
 
