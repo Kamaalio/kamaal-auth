@@ -1,0 +1,32 @@
+packages/core/src/engine.test.ts
+  s_fe549b5f17f83e::t_3c4366bcd05a29 7
+  s_69bf72ab2e6cc4::t_c3b0f969056032 302-333
+packages/core/src/engine.ts
+  s_69bf72ab2e6cc4::t_e53cc8c8e0bd80 2,27,66-67,180-195,253-259
+packages/hono/src/factory.ts
+  s_69bf72ab2e6cc4::t_7f3cc01b134754 157-185,191-194,197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ecb597d75137000d6101bcf044b05fc524f654d",
+  "prompts": {},
+  "sessions": {
+    "s_69bf72ab2e6cc4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c352-8c0b-7d33-a927-0e61fe0a5dd6",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Kamaal Farah <kamaal.f1@gmail.com>"
+    },
+    "s_fe549b5f17f83e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "629da2b3-fb27-46fb-acdf-8ddc6a530efc",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": null
+    }
+  }
+}
