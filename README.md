@@ -65,6 +65,25 @@ For a Worker or another runtime without Hono, install `@kamaalio/kamaal-auth-cor
 Pass the same `{ config, hooks }` to Core's `createAuthEngine`. Use `createAuthPolicy(config)` for standalone
 `allowsSignIn` and `allowsSession` checks. Only configure `trustedClientIpHeaders` for headers your ingress overwrites.
 
+### Verify a bearer JWT without a session lookup
+
+For a read-only route that tolerates delayed revocation, use the helper returned by `createAuthModule`.
+
+```ts
+app.get('/feed', async c => {
+  const claims = await auth.verifyBearerJwt(c);
+  return c.json(await getFeed(claims.sub));
+});
+```
+
+Core callers use `await engine.verifyBearerJwt(context)` and receive an `AuthOutcome<VerifiedBearerJwtClaims>`.
+Both paths check the signature, issuer, audience, sign-in policy, subject, session ID and expiry.
+They also enforce `sessionExpiresAt` when present. Cookies and opaque credentials are rejected.
+
+**Revoked tokens can remain usable until expiry.** Claims reflect the account when the token was issued.
+Use `requireSessionMiddleware` or `engine.resolveSession` with live session validation for immediate
+revocation, current permissions or session extras. The helper leaves Hono session and feature state untouched.
+
 ### JWT verification on Cloudflare Workers
 
 Remote verification is the default. Keep `jwt.jwksUrl` when the issuer exposes a reachable JWKS endpoint.

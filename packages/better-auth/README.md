@@ -15,6 +15,13 @@ Only trust headers overwritten by your ingress. Omit the list for untrusted clie
 
 Add the nullable text field `signInMethod` to the Better Auth session schema. Older `signInMethods` columns can be removed once all servers have upgraded. Use Better Auth migrations for your adapter including the JWT plugin tables. Existing email-only sessions can retain null fields. As in Better Auth, opaque session tokens are bearer secrets even without the cookie signature.
 
+## Claims-only verification
+
+`engine.verifyBearerJwt(context)` shares the local signing-key cache with session resolution.
+Cold keys, cache expiry and a new key ID can trigger a JWKS read. A warm, matching key requires
+no storage reads. This path skips session, user and feature lookups. Revoked tokens can remain
+usable until expiry. Use `engine.resolveSession(context)` with live validation for current access.
+
 ## Optional user features
 
 Pass the application's definitions to the integration. The IDs remain literal types.

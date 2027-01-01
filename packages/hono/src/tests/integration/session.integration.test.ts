@@ -126,19 +126,50 @@ describe('session (real better-auth + SQLite)', () => {
     expect(body.code).toBe('SESSION_NOT_FOUND');
   });
 
-  it('reloads persisted keys for a new kid and drops the retired key', async () => {
-    const { authToken, payload } = await signUp(harness);
-    const status = async (token: string) =>
-      (await harness.request('/session', { headers: { authorization: 'Bearer ' + token } })).status;
-    expect(await status(authToken)).toBe(200);
-    harness.instance.db.prepare('DELETE FROM jwks').run();
-    const response = await harness.request(
-      '/sign-in/email',
-      jsonInit({ email: payload.email, password: payload.password }),
-    );
-    expect(await status(response.headers.get('set-auth-token') ?? '')).toBe(200);
-    expect(await status(authToken)).toBe(401);
+  it('reads keys once and skips storage on warm claims requests even after revocation', async () => {
+    const { authToken, sessionToken } = await signUp(harness);
+    const headers = { authorization: 'Bearer ' + authToken };
+    const { db, hooks } = harness.instance;
+    const lookup = vi.spyOn(hooks, 'validateVerifiedSession');
+    const fallback = vi.spyOn(hooks, 'getSession');
+    using prepare = vi.spyOn(db, 'prepare');
+    const response = await harness.request('/claims', { headers });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ sub: expect.any(String), sid: expect.any(String) });
+    expect(prepare).toHaveBeenCalledWith(expect.stringMatching(/jwks/i));
+    prepare.mockClear();
+    for (let i = 0; i < 100; i++) {
+      expect((await harness.request('/claims', { headers })).status).toBe(200);
+    }
+    expect(prepare).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+    db.prepare('DELETE FROM session WHERE token = ?').run(rawSessionId(sessionToken));
+    const [claims, session] = await Promise.all([
+      harness.request('/claims', { headers }),
+      harness.request('/session', { headers }),
+    ]);
+    expect(claims.status).toBe(200);
+    expect(session.status).toBe(401);
+    expect(lookup).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['/session', '/claims'])(
+    'reloads persisted keys for a new kid and drops the retired key on %s',
+    async path => {
+      const { authToken, payload } = await signUp(harness);
+      const status = async (token: string) =>
+        (await harness.request(path, { headers: { authorization: 'Bearer ' + token } })).status;
+      expect(await status(authToken)).toBe(200);
+      harness.instance.db.prepare('DELETE FROM jwks').run();
+      const response = await harness.request(
+        '/sign-in/email',
+        jsonInit({ email: payload.email, password: payload.password }),
+      );
+      expect(await status(response.headers.get('set-auth-token') ?? '')).toBe(200);
+      expect(await status(authToken)).toBe(401);
+    },
+  );
 
   it('expires cached keys even when there is no new token', async () => {
     const { authToken } = await signUp(harness);

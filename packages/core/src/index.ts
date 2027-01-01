@@ -64,7 +64,12 @@ export {
 
 export { AUTH_EVENTS, noopAuthLogger, type AuthEvent, type AuthLogFields, type AuthLogger } from './logging/index.js';
 
-export { resolveSession, type AuthSessionResponse, type SessionResolverOptions } from './session.js';
+export {
+  resolveSession,
+  type VerifiedBearerJwtClaims,
+  type AuthSessionResponse,
+  type SessionResolverOptions,
+} from './session.js';
 
 export {
   createAuthEngine,

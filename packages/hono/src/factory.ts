@@ -11,6 +11,7 @@ import {
   type AuthResponsePayload,
   type AuthSchemas,
   type AuthSessionResponse,
+  type VerifiedBearerJwtClaims,
   type StatusCode,
   type AuthUser,
   DefaultErrorResponseSchema,
@@ -52,6 +53,8 @@ export interface AuthRouteDeps<
 > {
   schemas: ComposedAuthSchemas<TExtras>;
   requireSessionMiddleware: MiddlewareHandler<E>;
+  /** Verify signed claims only, without checking revocation or populating session context. */
+  verifyBearerJwt: (c: Context<E>) => Promise<VerifiedBearerJwtClaims>;
   getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
   config: AuthConfig;
@@ -100,6 +103,8 @@ export interface AuthModule<
 > {
   router: StandardOpenAPIHono<E>;
   requireSessionMiddleware: MiddlewareHandler<E>;
+  /** Verify signed claims only, without checking revocation or populating session context. */
+  verifyBearerJwt: (c: Context<E>) => Promise<VerifiedBearerJwtClaims>;
   getSession: (c: Context<E>) => AuthSessionResponse<TExtras>;
   hookContext: (c: Context<E>) => Promise<AuthHookContext<TLocals>>;
   schemas: ComposedAuthSchemas<TExtras>;
@@ -221,6 +226,10 @@ export function createAuthModule<
     return outcome.value;
   }
 
+  async function verifyBearerJwt(c: Context<E>) {
+    return unwrap(await engine.verifyBearerJwt(await hookContext(c)));
+  }
+
   const requireSessionMiddleware: MiddlewareHandler<E> = async (c, next) => {
     if (c.get(AUTH_SESSION_CONTEXT_KEY) == null) {
       c.set(AUTH_SESSION_CONTEXT_KEY, unwrap(await engine.resolveSession(await hookContext(c))));
@@ -311,13 +320,20 @@ export function createAuthModule<
     return jsonResponse(c, payload);
   });
 
-  options.extraRoutes?.(router, { schemas, requireSessionMiddleware, getSession, hookContext, config });
+  options.extraRoutes?.(router, {
+    schemas,
+    requireSessionMiddleware,
+    getSession,
+    verifyBearerJwt,
+    hookContext,
+    config,
+  });
 
   if (engine.hasFallback) {
     router.on(['POST', 'GET'], '**', async c => (await engine.fallback(await hookContext(c))) ?? c.notFound());
   }
 
-  return { router, requireSessionMiddleware, getSession, hookContext, schemas, config };
+  return { router, requireSessionMiddleware, getSession, verifyBearerJwt, hookContext, schemas, config };
 }
 
 function jsonResponse<S extends StatusCode, TBody extends JsonValue>(
