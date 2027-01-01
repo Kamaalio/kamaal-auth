@@ -78,14 +78,52 @@ describe('createAuthEngine', () => {
       return contextOf({ Authorization: 'Bearer ' + token });
     }
 
-    it('uses the remote endpoint by default and honors explicit remote over isTest', async () => {
+    it('requires a bearer JWT and never falls back to a cookie or opaque credential', async () => {
+      const fallback = vi.spyOn(auth.hooks, 'getSession');
+      for (const c of [contextOf(), contextOf({ cookie: 'session=abc' }), bearer('opaque'), bearer('bad.bad.bad')]) {
+        expect(expectError(await engine.verifyBearerJwt(c)).status).toBe(401);
+      }
+      expect(fallback).not.toHaveBeenCalled();
+    });
+
+    it('requires exact identifiers and unexpired JWT and session claims', async () => {
       const { authToken } = await signUp();
+      const pair = await generateKeyPair('EdDSA');
+      const key = { ...(await exportJWK(pair.publicKey)), kid: 'strict', alg: 'EdDSA' };
+      auth.hooks.verificationKeys = async () => ({ keys: [key] });
+      const resolver = local();
+      const claims = { ...decodeJwt(authToken), sid: 'session-1' };
+      for (const overrides of [
+        { sid: undefined },
+        { sid: '' },
+        { sid: ' abc' },
+        { sub: undefined },
+        { sub: '' },
+        { sub: 'abc ' },
+        { exp: undefined },
+        { exp: 1 },
+        { sessionExpiresAt: 1 },
+        { email: 42 },
+        { iss: 'other' },
+        { aud: 'other' },
+      ]) {
+        const token = await new SignJWT({ ...claims, ...overrides })
+          .setProtectedHeader({ alg: 'EdDSA', kid: key.kid })
+          .sign(pair.privateKey);
+        expect(expectError(await resolver.verifyBearerJwt(bearer(token))).status).toBe(401);
+      }
+    });
+
+    it('uses the remote endpoint by default and honors explicit remote over isTest', async () => {
+      const { authToken, sessionToken } = await signUp();
       using fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(() => auth.hooks.jwks(contextOf()));
       const keys = vi.spyOn(auth.hooks, 'verificationKeys');
       const jwksUrl = new URL('/jwks', auth.config.jwt.issuer);
       for (const isTest of [false, true]) {
         const jwt = { ...auth.config.jwt, jwksUrl, verification: isTest ? { strategy: 'remote' as const } : undefined };
         const remote = createAuthEngine({ hooks: auth.hooks, config: { ...auth.config, jwt, isTest } });
+        const token = await auth.store.signToken(sessionToken, { claims: { sid: 'remote' } });
+        expect(expectOk(await remote.verifyBearerJwt(bearer(token))).sid).toBe('remote');
         expectOk(await remote.resolveSession(bearer(authToken)));
       }
       expect(fetch).toHaveBeenCalledTimes(2);
@@ -102,6 +140,7 @@ describe('createAuthEngine', () => {
         .setProtectedHeader({ alg: 'EdDSA', kid: 'test-key' })
         .sign(other.privateKey);
       for (const token of ['bad.bad.bad', expired, forged]) {
+        expect(expectError(await resolver.verifyBearerJwt(bearer(token))).status).toBe(401);
         expect(expectError(await resolver.resolveSession(bearer(token))).status).toBe(401);
       }
       for (const field of ['issuer', 'audience'] as const) {
@@ -114,12 +153,18 @@ describe('createAuthEngine', () => {
     });
 
     it('fails closed for missing, empty, malformed and incompatible keys', async () => {
-      const { authToken } = await signUp();
+      const { authToken, sessionToken } = await signUp();
       const resolver = local();
       for (const keys of [[], [{ kty: 'OKP' }], [{ ...auth.store.publicJwk, alg: 'RS256' }]]) {
         auth.hooks.verificationKeys = async () => ({ keys });
         expect(expectError(await resolver.resolveSession(bearer(authToken))).status).toBe(401);
       }
+
+      const token = await auth.store.signToken(sessionToken, { claims: { sid: 'key-test' } });
+      auth.hooks.verificationKeys = async () => {
+        throw new Error('offline');
+      };
+      expect(expectError(await resolver.verifyBearerJwt(bearer(token))).status).toBe(401);
       delete auth.hooks.verificationKeys;
       expect(expectError(await resolver.resolveSession(bearer(authToken))).status).toBe(401);
     });
@@ -155,6 +200,7 @@ describe('createAuthEngine', () => {
       await restricted.resolveSession(contextOf({ Authorization: `Bearer ${legacy}` })),
       await restricted.resolveSession(session),
       await restricted.resolveSession(jwt),
+      await restricted.verifyBearerJwt(jwt),
       await restricted.issueToken(session),
       await restricted.signUp(contextOf(), SIGN_UP_INPUT),
       await restricted.signIn(contextOf(), SIGN_UP_INPUT),

@@ -25,7 +25,13 @@ import type { JsonValue } from './json-value.js';
 import { AUTH_EVENTS, type AuthEvent } from './logging/index.js';
 import { EmailPasswordSignInSchema, EmailPasswordSignUpSchema, type SignOutResponse } from './schemas/payloads.js';
 import { type BaseUser, type AuthSchemas, buildAuthSchemas } from './schemas/responses.js';
-import { type AuthSessionResponse, type SessionResolverOptions, resolveSession } from './session.js';
+import {
+  type AuthSessionResponse,
+  type SessionResolverOptions,
+  resolveSession,
+  verifyBearerJwt,
+  type VerifiedBearerJwtClaims,
+} from './session.js';
 import { bearerTokenFrom, getCredentialKind, toISO8601String } from './utils/index.js';
 
 /**
@@ -118,6 +124,8 @@ export interface AuthEngine<
   /** The schemas an adapter should validate request bodies against, after `payloadSchemas` defaulting. */
   payloadSchemas: { signUp: StandardSchemaV1<unknown, TSignUpInput>; signIn: StandardSchemaV1<unknown, TSignInInput> };
 
+  /** Verify signed claims without checking revocation or loading current account data. */
+  verifyBearerJwt(c: AuthHookContext<TLocals>): Promise<AuthOutcome<VerifiedBearerJwtClaims>>;
   /** Resolves the caller's session and folds in `sessionExtras`. */
   resolveSession(c: AuthHookContext<TLocals>): Promise<AuthOutcome<AuthSessionResponse<TExtras>>>;
   signUp(
@@ -308,6 +316,10 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     },
     payloadSchemas,
     hasFallback: hooks.fallback != null,
+
+    async verifyBearerJwt(c) {
+      return outcomeOf(() => verifyBearerJwt(c, resolverOptions));
+    },
 
     async resolveSession(c) {
       return outcomeOf(async () => {

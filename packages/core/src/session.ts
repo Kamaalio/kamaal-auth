@@ -6,7 +6,7 @@ import { usesLocalKeys, type AuthConfig } from './config.js';
 import { AUTH_EVENTS } from './logging/index.js';
 import { STATUS_CODES } from './constants.js';
 import { AuthError, type AuthErrorRenderer, SessionNotFound, hookError } from './errors/index.js';
-import type { AuthHookContext, AuthHooks } from './hooks/types.js';
+import type { AuthHookContext, AuthHooks, VerifiedSessionClaims } from './hooks/types.js';
 import type { JsonValue } from './json-value.js';
 import { bearerTokenFrom, describeErrorKind, getCredentialKind, toISO8601String } from './utils/index.js';
 
@@ -70,10 +70,54 @@ export async function resolveSession(
   return resolveSessionFromHook(c, options);
 }
 
-async function resolveSessionFromJwt(
+type JwtClaims = z.infer<typeof AuthJWTPayloadSchema> & JWTPayload;
+
+/** Signed token data only. Session status and account permissions may have changed. */
+export type VerifiedBearerJwtClaims = Readonly<JwtClaims & VerifiedSessionClaims>;
+
+const IdentifierSchema = z
+  .string()
+  .min(1)
+  .refine(value => value.trim() === value);
+const SessionClaimsSchema = z.object({ sid: IdentifierSchema, sub: IdentifierSchema, exp: z.number() });
+
+function requireSessionClaims(
   c: AuthHookContext,
   options: SessionResolverOptions,
-): Promise<AuthSessionResponse | null> {
+  claims: JwtClaims,
+): VerifiedBearerJwtClaims {
+  const parsed = SessionClaimsSchema.safeParse(claims);
+  if (!parsed.success || (claims.sessionExpiresAt != null && claims.sessionExpiresAt * 1000 <= Date.now())) {
+    throw new SessionNotFound({ requestId: c.requestId, render: options.render });
+  }
+  return { ...claims, ...parsed.data };
+}
+
+export async function verifyBearerJwt(
+  c: AuthHookContext,
+  options: SessionResolverOptions,
+): Promise<VerifiedBearerJwtClaims> {
+  const claims = await verifyJwt(c, options, 'claims');
+  if (!claims) {
+    throw new SessionNotFound({ requestId: c.requestId, render: options.render });
+  }
+  const verified = requireSessionClaims(c, options, claims);
+  logVerified(c, verified);
+  return verified;
+}
+
+function logVerified(c: AuthHookContext, claims: JwtClaims) {
+  c.logger.info(
+    { event: AUTH_EVENTS.jwtVerification, user_id: claims.sub, outcome: 'success' },
+    'Verified authentication token.',
+  );
+}
+
+async function verifyJwt(
+  c: AuthHookContext,
+  options: SessionResolverOptions,
+  mode: 'claims' | 'session',
+): Promise<JwtClaims | null> {
   const token = bearerTokenFrom(c.headers);
   if (token == null || getCredentialKind(c.headers) !== 'bearer_jwt') {
     return null;
@@ -83,7 +127,7 @@ async function resolveSessionFromJwt(
   try {
     const keys = getVerificationKeys(c, options);
     const verified = await jwtVerify(token, keys, {
-      ...(options.config.jwt.verification?.strategy === 'local' && { requiredClaims: ['exp'] }),
+      ...((mode === 'claims' || options.config.jwt.verification?.strategy === 'local') && { requiredClaims: ['exp'] }),
       issuer: options.config.jwt.issuer,
       audience: options.config.jwt.audience,
     });
@@ -100,7 +144,11 @@ async function resolveSessionFromJwt(
       'Authentication token verification failed.',
     );
 
-    if (options.config.jwt.verification?.strategy === 'local' || options.hooks.validateVerifiedSession) {
+    if (
+      mode === 'claims' ||
+      options.config.jwt.verification?.strategy === 'local' ||
+      options.hooks.validateVerifiedSession
+    ) {
       throw new SessionNotFound({ requestId: c.requestId, render: options.render });
     }
     return null;
@@ -130,26 +178,26 @@ async function resolveSessionFromJwt(
 
   const claims = parsed.data;
   options.validatePolicy?.(c, claims.signInMethod ?? undefined);
+  return { ...payload, ...claims };
+}
+
+async function resolveSessionFromJwt(
+  c: AuthHookContext,
+  options: SessionResolverOptions,
+): Promise<AuthSessionResponse | null> {
+  const claims = await verifyJwt(c, options, 'session');
+  if (!claims) {
+    return null;
+  }
   if (options.hooks.validateVerifiedSession) {
+    const verified = requireSessionClaims(c, options, claims);
     const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
-    const verified = z
-      .object({ sid: z.string().trim().min(1), sub: z.string().trim().min(1), exp: z.number() })
-      .loose()
-      .safeParse(payload);
-    if (
-      !verified.success ||
-      verified.data.sub !== payload.sub ||
-      verified.data.sid !== payload.sid ||
-      (claims.sessionExpiresAt != null && claims.sessionExpiresAt * 1000 <= Date.now())
-    ) {
-      throw denied;
-    }
     try {
-      const session = await options.hooks.validateVerifiedSession(c, verified.data);
+      const session = await options.hooks.validateVerifiedSession(c, verified);
       if (
         !session ||
-        session.id !== payload.sid ||
-        session.userId !== payload.sub ||
+        session.id !== verified.sid ||
+        session.userId !== verified.sub ||
         !(session.expiresAt.getTime() > Date.now())
       ) {
         throw denied;
@@ -161,26 +209,23 @@ async function resolveSessionFromJwt(
       throw denied;
     }
   }
-  c.logger.info(
-    { event: AUTH_EVENTS.jwtVerification, user_id: claims.sub, outcome: 'success' },
-    'Verified authentication token.',
-  );
+  logVerified(c, claims);
 
   const nowInSeconds = Math.floor(Date.now() / 1000);
 
   return {
     session: {
       ...(claims.signInMethod && { sign_in_method: claims.signInMethod }),
-      expires_at: fromEpochSeconds(claims.sessionExpiresAt ?? payload.exp ?? nowInSeconds),
-      created_at: fromEpochSeconds(claims.sessionCreatedAt ?? payload.iat ?? nowInSeconds),
-      updated_at: fromEpochSeconds(claims.sessionUpdatedAt ?? payload.iat ?? nowInSeconds),
+      expires_at: fromEpochSeconds(claims.sessionExpiresAt ?? claims.exp ?? nowInSeconds),
+      created_at: fromEpochSeconds(claims.sessionCreatedAt ?? claims.iat ?? nowInSeconds),
+      updated_at: fromEpochSeconds(claims.sessionUpdatedAt ?? claims.iat ?? nowInSeconds),
     },
     user: {
       id: claims.sub,
       name: claims.name,
       email: claims.email,
       email_verified: claims.emailVerified,
-      created_at: fromEpochSeconds(payload.iat ?? 0),
+      created_at: fromEpochSeconds(claims.iat ?? 0),
     },
   };
 }

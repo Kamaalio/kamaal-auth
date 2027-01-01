@@ -22,6 +22,10 @@ it('loads private assignments with the live session for both credential types', 
   const app = new StandardOpenAPIHono<AuthHonoEnv>();
   const module = createAuthModule({ config, hooks });
   app.route(BASE_PATH, module.router);
+  app.get('/claims', async c => {
+    await module.verifyBearerJwt(c);
+    return c.json({ features: c.get('kamaalAuthFeatures') ?? [] });
+  });
   app.get('/private', module.requireSessionMiddleware, module.requireSessionMiddleware, c => {
     return c.json({ enabled: featureIsEnabled(c, 'earlyAccess') });
   });
@@ -63,6 +67,14 @@ it('loads private assignments with the live session for both credential types', 
   expect(claims).not.toHaveProperty('enabledFeatures');
   await auth.api.removeFeature({ body });
   await check(false);
+  spy.mockClear();
+  const [verified, current] = await Promise.all([
+    app.request(ISSUER + '/claims', credentials[1]),
+    app.request(ISSUER + '/private', credentials[1]),
+  ]);
+  expect(await verified.json()).toEqual({ features: [] });
+  expect(await current.json()).toEqual({ enabled: false });
+  expect(spy).toHaveBeenCalledTimes(1);
   await auth.api.revokeSessions({ headers: new Headers(credentials[0]?.headers) });
   for (const init of credentials) {
     expect((await app.request(ISSUER + '/private', init)).status).toBe(401);

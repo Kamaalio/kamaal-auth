@@ -17,6 +17,12 @@ export async function createIntegrationHarness(logger: AuthLogger = noopAuthLogg
   const instance = await createBetterAuthTestInstance();
 
   const module = createAuthModule({
+    extraRoutes(router, { verifyBearerJwt }) {
+      router.get('/claims', async c => {
+        const claims = await verifyBearerJwt(c);
+        return c.json({ sub: claims.sub, sid: claims.sid });
+      });
+    },
     hooks: instance.hooks,
     config: instance.config,
     requestId: () => 'test-request-id',
