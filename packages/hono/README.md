@@ -102,3 +102,41 @@ The optional `fallback` hook receives unmatched GET and POST auth paths after th
 MIT
 
 Session extensions are validated independently before merging. Strict object schemas are supported. Built-in user fields such as `id` and `email` are reserved.
+
+## Choosing middleware per route
+
+Choose a policy explicitly for each route. Both lightweight modes accept only bearer JWTs,
+enforce the sign-in policy and skip feature resolution and extras. Signing keys may require I/O.
+
+```ts
+app.get('/exchange-rates', auth.requireJwtMiddleware, async c => {
+  const { sub } = auth.getVerifiedClaims(c);
+  return c.json(await sharedRatesForClient(sub));
+});
+
+app.get('/session-status', auth.requireActiveSessionMiddleware, c => {
+  const { expiresAt } = auth.getActiveSession(c);
+  return c.json({ expiresAt });
+});
+
+app.get('/reports', auth.requireSessionMiddleware, async c => {
+  const { user } = auth.getSession(c);
+  if (!(await canReadReportsNow(user.id))) return c.body(null, 403);
+  return c.json(await reportsFor(user.id));
+});
+
+app.post('/preferences', auth.requireSessionMiddleware, async c => {
+  const user = await findActiveUser(auth.getSession(c).user.id);
+  if (!user) return c.body(null, 403);
+  return c.json(await savePreferences(user.id, await c.req.json()));
+});
+```
+
+JWT-only access can continue after sign-out until token expiry. Active-session access checks
+the stored session ID, owner and expiry on each request. Custom integrations must implement
+`hooks.validateActiveSession` with all required admission checks. Return null if any check
+cannot be enforced. An absent or failing hook denies access.
+
+Use the matching accessor for each middleware. Neither lightweight mode populates `getSession`.
+Keep live session validation and current authorization checks for private or feature-gated reads.
+A signed user profile can be stale, so load the current user before mutations.

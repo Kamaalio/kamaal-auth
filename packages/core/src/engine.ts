@@ -15,6 +15,7 @@ import {
 import { AuthError, SessionNotFound, defaultAuthErrorRenderer, hookError } from './errors/index.js';
 import { buildCredentialHeaders } from './headers/credentials.js';
 import type {
+  ActiveSession,
   AuthHookContext,
   AuthHooks,
   AuthUser,
@@ -29,6 +30,7 @@ import {
   type AuthSessionResponse,
   type SessionResolverOptions,
   resolveSessionWithFeatures,
+  verifyActiveSession,
   verifyBearerJwt,
   type VerifiedBearerJwtClaims,
 } from './session.js';
@@ -124,6 +126,8 @@ export interface AuthEngine<
   /** The schemas an adapter should validate request bodies against, after `payloadSchemas` defaulting. */
   payloadSchemas: { signUp: StandardSchemaV1<unknown, TSignUpInput>; signIn: StandardSchemaV1<unknown, TSignInInput> };
 
+  /** Verify a bearer JWT and check its persisted session without enrichment. */
+  verifyActiveSession(c: AuthHookContext<TLocals>): Promise<AuthOutcome<ActiveSession>>;
   /** Verify signed claims without checking revocation or loading current account data. */
   verifyBearerJwt(c: AuthHookContext<TLocals>): Promise<AuthOutcome<VerifiedBearerJwtClaims>>;
   /** Resolves the caller's session and folds in `sessionExtras`. */
@@ -324,6 +328,9 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
     payloadSchemas,
     hasFallback: hooks.fallback != null,
 
+    async verifyActiveSession(c) {
+      return outcomeOf(() => verifyActiveSession(c, resolverOptions));
+    },
     async verifyBearerJwt(c) {
       return outcomeOf(() => verifyBearerJwt(c, resolverOptions));
     },
