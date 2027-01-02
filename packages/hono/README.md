@@ -80,7 +80,7 @@ Successful sign-in, sign-up, and token responses use the shared credential heade
 
 ## Protect application routes
 
-Use `requireSessionMiddleware` before routes that require a session, then retrieve the resolved session with `getSession`. Session resolution is cached for the lifetime of the Hono request. With `sessionExtras`, both `auth.getSession(c).user` and the `getSession` dependency in `extraRoutes` infer the fields from your schema output.
+Use `requireSessionMiddleware` before routes that require a session, then retrieve the resolved session with `getSession`. In `sessionExtras.resolve`, use `enabledFeatures.has('earlyAccess')` from the second argument to share logic with the standalone engine. Better Auth reuses the session or token read. Missing, cached without assignments, malformed or ambiguous reads yield an empty set. Validated session middleware still exposes available assignments in `kamaalAuthFeatures`. Session resolution is cached for the lifetime of the Hono request. With `sessionExtras`, both `auth.getSession(c).user` and the `getSession` dependency in `extraRoutes` infer the fields from your schema output.
 
 ```ts
 app.get('/api/me', auth.requireSessionMiddleware, c => {

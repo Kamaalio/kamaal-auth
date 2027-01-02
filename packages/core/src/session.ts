@@ -62,6 +62,18 @@ export async function resolveSession(
   c: AuthHookContext,
   options: SessionResolverOptions,
 ): Promise<AuthSessionResponse> {
+  return (await resolveSessionWithFeatures(c, options)).response;
+}
+
+interface ResolvedSession {
+  response: AuthSessionResponse;
+  enabledFeatures: ReadonlySet<string> | undefined;
+}
+
+export async function resolveSessionWithFeatures(
+  c: AuthHookContext,
+  options: SessionResolverOptions,
+): Promise<ResolvedSession> {
   const fromJwt = await resolveSessionFromJwt(c, options);
   if (fromJwt != null) {
     return fromJwt;
@@ -184,11 +196,12 @@ async function verifyJwt(
 async function resolveSessionFromJwt(
   c: AuthHookContext,
   options: SessionResolverOptions,
-): Promise<AuthSessionResponse | null> {
+): Promise<ResolvedSession | null> {
   const claims = await verifyJwt(c, options, 'session');
   if (!claims) {
     return null;
   }
+  let enabledFeatures: ReadonlySet<string> | undefined;
   if (options.hooks.validateVerifiedSession) {
     const verified = requireSessionClaims(c, options, claims);
     const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
@@ -202,6 +215,7 @@ async function resolveSessionFromJwt(
       ) {
         throw denied;
       }
+      enabledFeatures = session.enabledFeatures;
       if (session.enabledFeatures) {
         c.setEnabledFeatures?.(session.enabledFeatures);
       }
@@ -214,26 +228,26 @@ async function resolveSessionFromJwt(
   const nowInSeconds = Math.floor(Date.now() / 1000);
 
   return {
-    session: {
-      ...(claims.signInMethod && { sign_in_method: claims.signInMethod }),
-      expires_at: fromEpochSeconds(claims.sessionExpiresAt ?? claims.exp ?? nowInSeconds),
-      created_at: fromEpochSeconds(claims.sessionCreatedAt ?? claims.iat ?? nowInSeconds),
-      updated_at: fromEpochSeconds(claims.sessionUpdatedAt ?? claims.iat ?? nowInSeconds),
-    },
-    user: {
-      id: claims.sub,
-      name: claims.name,
-      email: claims.email,
-      email_verified: claims.emailVerified,
-      created_at: fromEpochSeconds(claims.iat ?? 0),
+    enabledFeatures,
+    response: {
+      session: {
+        ...(claims.signInMethod && { sign_in_method: claims.signInMethod }),
+        expires_at: fromEpochSeconds(claims.sessionExpiresAt ?? claims.exp ?? nowInSeconds),
+        created_at: fromEpochSeconds(claims.sessionCreatedAt ?? claims.iat ?? nowInSeconds),
+        updated_at: fromEpochSeconds(claims.sessionUpdatedAt ?? claims.iat ?? nowInSeconds),
+      },
+      user: {
+        id: claims.sub,
+        name: claims.name,
+        email: claims.email,
+        email_verified: claims.emailVerified,
+        created_at: fromEpochSeconds(claims.iat ?? 0),
+      },
     },
   };
 }
 
-async function resolveSessionFromHook(
-  c: AuthHookContext,
-  options: SessionResolverOptions,
-): Promise<AuthSessionResponse> {
+async function resolveSessionFromHook(c: AuthHookContext, options: SessionResolverOptions): Promise<ResolvedSession> {
   const result = await options.hooks.getSession(c);
   if (!result.ok || result.value == null) {
     const error = result.ok
@@ -272,18 +286,21 @@ async function resolveSessionFromHook(
   );
 
   return {
-    session: {
-      ...(session.signInMethod && { sign_in_method: session.signInMethod }),
-      expires_at: toISO8601String(session.expiresAt),
-      created_at: toISO8601String(session.createdAt),
-      updated_at: toISO8601String(session.updatedAt),
-    },
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      email_verified: user.emailVerified,
-      created_at: toISO8601String(user.createdAt),
+    enabledFeatures: result.value.enabledFeatures,
+    response: {
+      session: {
+        ...(session.signInMethod && { sign_in_method: session.signInMethod }),
+        expires_at: toISO8601String(session.expiresAt),
+        created_at: toISO8601String(session.createdAt),
+        updated_at: toISO8601String(session.updatedAt),
+      },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        email_verified: user.emailVerified,
+        created_at: toISO8601String(user.createdAt),
+      },
     },
   };
 }

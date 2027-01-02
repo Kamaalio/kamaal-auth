@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { features as createFeatures, type FeatureDefinition } from '@kamaalio/better-auth-features';
 import {
   createAuthPolicy,
@@ -14,19 +13,12 @@ import {
   getCredentialKind,
 } from '@kamaalio/kamaal-auth-core';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import type { DBFieldAttribute } from 'better-auth/db';
 import { makeSignature } from 'better-auth/crypto';
 import { bearer, jwt } from 'better-auth/plugins';
 import { z } from 'zod';
 
-interface FeatureState {
-  ids?: ReadonlySet<string>;
-}
-
 const KEY_CACHE_MS = 30_000;
 const assignments = z.array(z.string());
-const storedAssignments = z.union([assignments, z.string().transform(value => assignments.parse(JSON.parse(value)))]);
-
 type Definitions = readonly [FeatureDefinition, ...FeatureDefinition[]];
 
 export interface BetterAuthIntegrationOptions<T extends Definitions = Definitions> {
@@ -62,25 +54,6 @@ async function failure(response: Response) {
     ? body.data
     : { code: 'AUTH_PROVIDER_ERROR', message: 'Authentication failed' };
 }
-function configureFeatures<const T extends Definitions>(features: T) {
-  const plugin = createFeatures<T>(features);
-  const capture = new AsyncLocalStorage<FeatureState>();
-  // Better Auth strips private fields from getSession. Observe the joined field
-  // before serialization and isolate concurrent lookups without exposing it.
-  const transform: NonNullable<DBFieldAttribute['transform']> = {
-    output(value) {
-      const state = capture.getStore();
-      if (state) {
-        state.ids = plugin.resolveFeatures(storedAssignments.parse(value));
-      }
-      return value;
-    },
-  };
-  const field: DBFieldAttribute = plugin.schema.user.fields.enabledFeatures;
-  field.transform = transform;
-  return { plugin, capture };
-}
-
 export function createBetterAuthIntegration<const T extends Definitions = never>({
   features,
   config,
@@ -90,9 +63,10 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
   appleRepository,
   emailAndPassword,
 }: BetterAuthIntegrationOptions<T>) {
-  const featureSupport = features && configureFeatures(features);
-  const plugin = featureSupport?.plugin;
-  const capture = featureSupport?.capture;
+  const plugin = features && createFeatures<T>(features);
+  async function capture<R>(read: () => Promise<R>) {
+    return plugin ? plugin.captureFeatures(read) : { result: await read(), enabledFeatures: undefined };
+  }
 
   const { methods } = createAuthPolicy(config);
   const auth = betterAuth({
@@ -150,7 +124,9 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
     );
   }
   async function authenticated(user: AuthUser, sessionToken: string) {
-    const response = await call('/token', new Headers({ authorization: 'Bearer ' + sessionToken }));
+    const { result: response, enabledFeatures } = await capture(() =>
+      call('/token', new Headers({ authorization: 'Bearer ' + sessionToken })),
+    );
     if (!response.ok) {
       return authHookFailure<never>(await failure(response));
     }
@@ -159,6 +135,7 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       ok: true as const,
       value: {
         user,
+        ...(enabledFeatures && { enabledFeatures }),
         credentials: {
           authToken: token,
           sessionToken,
@@ -206,14 +183,13 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
     },
     async getSession(c) {
       const read = () => auth.api.getSession({ headers: c.headers });
-      const state: FeatureState = {};
-      const result = capture ? await capture.run(state, read) : await read();
+      const { result, enabledFeatures } = await capture(read);
       return {
         ok: true,
         value: result
           ? {
               user: result.user,
-              ...(state.ids && { enabledFeatures: state.ids }),
+              ...(enabledFeatures && { enabledFeatures }),
               session: {
                 expiresAt: result.session.expiresAt,
                 createdAt: result.session.createdAt,

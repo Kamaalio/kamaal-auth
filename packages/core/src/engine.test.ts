@@ -243,6 +243,7 @@ describe('createAuthEngine', () => {
     expectOk(await emailOnly.resolveSession(request));
     const marked = contextOf({ Authorization: `Bearer ${authToken}` });
     expectOk(await configured.resolveSession(marked));
+    expect(resolve).toHaveBeenCalledWith(marked, { userId: expect.any(String), enabledFeatures: new Set() });
     expect(resolve).toHaveBeenCalledTimes(1);
     expect(getSession).not.toHaveBeenCalled();
   });

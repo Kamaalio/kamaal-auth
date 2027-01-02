@@ -86,6 +86,7 @@ export interface EmailPasswordSignInInput {
 export interface AuthenticatedResult<TUser extends AuthUser> {
   user: TUser;
   credentials: AuthCredentials;
+  enabledFeatures?: ReadonlySet<string>;
 }
 
 export interface VerificationRequiredResult {

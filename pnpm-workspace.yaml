@@ -8,7 +8,7 @@ catalog:
   '@standard-schema/spec': '^1.1.0'
   '@types/node': '^26.6.12'
   'better-auth': '^1.7.31'
-  '@kamaalio/better-auth-features': '^0.2.0'
+  '@kamaalio/better-auth-features': '^0.3.0'
   'hono': '^5.0.5'
   'husky': '^9.1.7'
   'jose': '^6.3.1'
@@ -21,5 +21,5 @@ catalog:
   'zod': '^4.6.7'
 
 minimumReleaseAgeExclude:
-  - '@kamaalio/better-auth-features@0.2.0'
+  - '@kamaalio/better-auth-features@0.3.0'
   - '@kamaalio/hono-standard-openapi@0.9.0'
