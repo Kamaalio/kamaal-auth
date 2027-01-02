@@ -81,3 +81,13 @@ Without the hook, JWTs retain their original lifetime. Deploy sid issuance befor
 Pass `appleRepository: new D1AppleRepository(db)` alongside database and remove TCG's claimApple and session-signing functions. Implement Core's AppleIdentityRepository with constructor-injected storage. Only the original identity from the verified hook is accepted. A returning subject needs no email.
 
 Reserve the nonce digest with a unique insert that checks expiry. Keep it reserved even if account creation fails. Enforce unique normalized emails and unique (providerId, accountId). Insert the new user and Apple account in one D1 batch or PostgreSQL transaction, rolling both back on conflict. Return null on uniqueness conflicts and propagate other errors. Use a consistent read for findBySubject. The service retries by subject only.
+
+## Active-session verification
+
+`engine.verifyActiveSession(context)` verifies a bearer JWT and selects only `id`, `userId`
+and `expiresAt` from the session, even with features enabled. Sign-out invalidates that session
+immediately. User data, feature assignments and extras are skipped. Keep any application-specific
+admission checks in the active-session hook or use full validation on those routes.
+
+Full JWT validation with features selects the same session columns and joins the user for
+current assignments. Better Auth's join options do not support selecting individual user fields.

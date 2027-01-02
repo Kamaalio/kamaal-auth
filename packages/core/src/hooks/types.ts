@@ -127,11 +127,13 @@ export interface AuthHooks<
   TSignInInput extends EmailPasswordSignInInput = EmailPasswordSignInInput,
   TLocals = unknown,
 > {
+  /** Enforce all live admission checks or return null. Do not resolve extras. */
+  validateActiveSession?(c: AuthHookContext<TLocals>, claims: VerifiedSessionClaims): Promise<ActiveSession | null>;
   /** Return the live persisted session, or null for a revoked or missing session. */
   validateVerifiedSession?(
     c: AuthHookContext<TLocals>,
     claims: VerifiedSessionClaims,
-  ): Promise<{ id: string; userId: string; expiresAt: Date; enabledFeatures?: ReadonlySet<string> } | null>;
+  ): Promise<(ActiveSession & { enabledFeatures?: ReadonlySet<string> }) | null>;
   signUp(
     c: AuthHookContext<TLocals>,
     input: TSignUpInput,
@@ -172,6 +174,12 @@ export interface AuthHooks<
 
   /** Catch-all for auth-library endpoints the package does not model. Mounted last, on GET and POST. */
   fallback?(c: AuthHookContext<TLocals>): Promise<Response>;
+}
+
+export interface ActiveSession {
+  id: string;
+  userId: string;
+  expiresAt: Date;
 }
 
 export type VerifiedSessionClaims = Readonly<JWTPayload & { sid: string; sub: string; exp: number }>;

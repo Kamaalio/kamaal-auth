@@ -2,6 +2,7 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 import { StandardOpenAPIHono, allOf, objectSchema } from '@kamaalio/hono-standard-openapi';
 import {
   AUTH_ROUTE_PATHS,
+  type ActiveSession,
   type AuthConfig,
   STATUS_CODES,
   type AuthHookContext,
@@ -52,6 +53,10 @@ export interface AuthRouteDeps<
   TExtras = Record<string, JsonValue>,
 > {
   schemas: ComposedAuthSchemas<TExtras>;
+  requireJwtMiddleware: MiddlewareHandler<E>;
+  getVerifiedClaims: (c: Context<E>) => VerifiedBearerJwtClaims;
+  requireActiveSessionMiddleware: MiddlewareHandler<E>;
+  getActiveSession: (c: Context<E>) => ActiveSession;
   requireSessionMiddleware: MiddlewareHandler<E>;
   /** Verify signed claims only, without checking revocation or populating session context. */
   verifyBearerJwt: (c: Context<E>) => Promise<VerifiedBearerJwtClaims>;
@@ -102,6 +107,10 @@ export interface AuthModule<
   TExtras = Record<string, JsonValue>,
 > {
   router: StandardOpenAPIHono<E>;
+  requireJwtMiddleware: MiddlewareHandler<E>;
+  getVerifiedClaims: (c: Context<E>) => VerifiedBearerJwtClaims;
+  requireActiveSessionMiddleware: MiddlewareHandler<E>;
+  getActiveSession: (c: Context<E>) => ActiveSession;
   requireSessionMiddleware: MiddlewareHandler<E>;
   /** Verify signed claims only, without checking revocation or populating session context. */
   verifyBearerJwt: (c: Context<E>) => Promise<VerifiedBearerJwtClaims>;
@@ -230,6 +239,36 @@ export function createAuthModule<
     return unwrap(await engine.verifyBearerJwt(await hookContext(c)));
   }
 
+  const requireJwtMiddleware: MiddlewareHandler<E> = async (c, next) => {
+    if (!c.get('kamaalAuthClaims')) {
+      c.set('kamaalAuthClaims', await verifyBearerJwt(c));
+    }
+    await next();
+  };
+
+  const requireActiveSessionMiddleware: MiddlewareHandler<E> = async (c, next) => {
+    if (!c.get('kamaalAuthActiveSession')) {
+      c.set('kamaalAuthActiveSession', unwrap(await engine.verifyActiveSession(await hookContext(c))));
+    }
+    await next();
+  };
+
+  function getVerifiedClaims(c: Context<E>): VerifiedBearerJwtClaims {
+    const claims = c.get('kamaalAuthClaims');
+    if (!claims) {
+      throw new AuthHttpError(engine.sessionNotFound(requestIdOf(c)));
+    }
+    return claims;
+  }
+
+  function getActiveSession(c: Context<E>): ActiveSession {
+    const session = c.get('kamaalAuthActiveSession');
+    if (!session) {
+      throw new AuthHttpError(engine.sessionNotFound(requestIdOf(c)));
+    }
+    return session;
+  }
+
   const requireSessionMiddleware: MiddlewareHandler<E> = async (c, next) => {
     if (c.get(AUTH_SESSION_CONTEXT_KEY) == null) {
       c.set(AUTH_SESSION_CONTEXT_KEY, unwrap(await engine.resolveSession(await hookContext(c))));
@@ -322,6 +361,10 @@ export function createAuthModule<
 
   options.extraRoutes?.(router, {
     schemas,
+    requireJwtMiddleware,
+    getVerifiedClaims,
+    requireActiveSessionMiddleware,
+    getActiveSession,
     requireSessionMiddleware,
     getSession,
     verifyBearerJwt,
@@ -333,7 +376,19 @@ export function createAuthModule<
     router.on(['POST', 'GET'], '**', async c => (await engine.fallback(await hookContext(c))) ?? c.notFound());
   }
 
-  return { router, requireSessionMiddleware, getSession, verifyBearerJwt, hookContext, schemas, config };
+  return {
+    router,
+    requireJwtMiddleware,
+    getVerifiedClaims,
+    requireActiveSessionMiddleware,
+    getActiveSession,
+    requireSessionMiddleware,
+    getSession,
+    verifyBearerJwt,
+    hookContext,
+    schemas,
+    config,
+  };
 }
 
 function jsonResponse<S extends StatusCode, TBody extends JsonValue>(

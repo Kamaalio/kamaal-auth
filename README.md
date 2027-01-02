@@ -84,6 +84,10 @@ They also enforce `sessionExpiresAt` when present. Cookies and opaque credential
 Use `requireSessionMiddleware` or `engine.resolveSession` with live session validation for immediate
 revocation, current permissions or session extras. The helper leaves Hono session and feature state untouched.
 
+For shared data, use `requireJwtMiddleware` and `getVerifiedClaims(c)`. For immediate sign-out
+without loading account data, use `requireActiveSessionMiddleware` and `getActiveSession(c)`.
+See [choosing middleware per route](packages/hono/README.md#choosing-middleware-per-route).
+
 ### JWT verification on Cloudflare Workers
 
 Remote verification is the default. Keep `jwt.jwksUrl` when the issuer exposes a reachable JWKS endpoint.

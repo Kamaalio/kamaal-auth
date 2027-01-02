@@ -224,6 +224,15 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       return jwks;
     },
   };
+  const lookupSession = async (sid: string) => {
+    const { adapter } = await auth.$context;
+    return adapter.findOne<{ id: string; userId: string; expiresAt: Date }>({
+      model: 'session',
+      where: [{ field: 'id', value: sid }],
+      select: ['id', 'userId', 'expiresAt'],
+    });
+  };
+  hooks.validateActiveSession = (_, { sid }) => lookupSession(sid);
   if (plugin) {
     hooks.validateVerifiedSession = async (_, { sid }) => {
       const { adapter } = await auth.$context;
@@ -235,6 +244,7 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       }>({
         model: 'session',
         where: [{ field: 'id', value: sid }],
+        select: ['id', 'userId', 'expiresAt'],
         join: { user: true },
       });
       if (!row?.user || row.user.id !== row.userId) {
@@ -248,14 +258,7 @@ export function createBetterAuthIntegration<const T extends Definitions = never>
       };
     };
   } else if (config.jwt.verification?.strategy === 'local') {
-    hooks.validateVerifiedSession = async (_, { sid }) => {
-      const { adapter } = await auth.$context;
-      return adapter.findOne<{ id: string; userId: string; expiresAt: Date }>({
-        model: 'session',
-        where: [{ field: 'id', value: sid }],
-        select: ['id', 'userId', 'expiresAt'],
-      });
-    };
+    hooks.validateVerifiedSession = (_, { sid }) => lookupSession(sid);
   }
   if (appleRepository && methods.includes(SignInMethod.Apple)) {
     const apple = new AppleIdentityService(appleRepository);

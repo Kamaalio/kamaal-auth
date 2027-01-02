@@ -6,7 +6,7 @@ import { usesLocalKeys, type AuthConfig } from './config.js';
 import { AUTH_EVENTS } from './logging/index.js';
 import { STATUS_CODES } from './constants.js';
 import { AuthError, type AuthErrorRenderer, SessionNotFound, hookError } from './errors/index.js';
-import type { AuthHookContext, AuthHooks, VerifiedSessionClaims } from './hooks/types.js';
+import type { AuthHookContext, AuthHooks, ActiveSession, VerifiedSessionClaims } from './hooks/types.js';
 import type { JsonValue } from './json-value.js';
 import { bearerTokenFrom, describeErrorKind, getCredentialKind, toISO8601String } from './utils/index.js';
 
@@ -118,6 +118,24 @@ export async function verifyBearerJwt(
   return verified;
 }
 
+function matchesSession(row: ActiveSession | null, claims: VerifiedSessionClaims): row is ActiveSession {
+  return !!row && row.id === claims.sid && row.userId === claims.sub && row.expiresAt.getTime() > Date.now();
+}
+
+export async function verifyActiveSession(c: AuthHookContext, options: SessionResolverOptions): Promise<ActiveSession> {
+  const claims = await verifyBearerJwt(c, options);
+  const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
+  try {
+    const row = await options.hooks.validateActiveSession?.(c, claims);
+    if (row && matchesSession(row, claims)) {
+      return { id: row.id, userId: row.userId, expiresAt: row.expiresAt };
+    }
+  } catch {
+    throw denied;
+  }
+  throw denied;
+}
+
 function logVerified(c: AuthHookContext, claims: JwtClaims) {
   c.logger.info(
     { event: AUTH_EVENTS.jwtVerification, user_id: claims.sub, outcome: 'success' },
@@ -207,12 +225,7 @@ async function resolveSessionFromJwt(
     const denied = new SessionNotFound({ requestId: c.requestId, render: options.render });
     try {
       const session = await options.hooks.validateVerifiedSession(c, verified);
-      if (
-        !session ||
-        session.id !== verified.sid ||
-        session.userId !== verified.sub ||
-        !(session.expiresAt.getTime() > Date.now())
-      ) {
+      if (!matchesSession(session, verified)) {
         throw denied;
       }
       enabledFeatures = session.enabledFeatures;
