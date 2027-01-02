@@ -1,3 +1,5 @@
+import { createAuthEngine, noopAuthLogger, type SessionExtras } from '@kamaalio/kamaal-auth-core';
+import { z } from 'zod';
 import { decodeJwt } from 'jose';
 import { it, vi, expect, expectTypeOf } from 'vitest';
 import { StandardOpenAPIHono } from '@kamaalio/hono-standard-openapi';
@@ -20,13 +22,24 @@ it('loads private assignments with the live session for both credential types', 
   expect(columns).not.toContain('signInMethods');
   expectTypeOf(featureIsEnabled).parameter(1).toEqualTypeOf<'earlyAccess'>();
   const app = new StandardOpenAPIHono<AuthHonoEnv>();
-  const module = createAuthModule({ config, hooks });
+  const schema = z.object({ preview: z.boolean() });
+  const resolve = vi.fn<SessionExtras<typeof schema>['resolve']>(async (_, { enabledFeatures }) => ({
+    preview: enabledFeatures.has('earlyAccess'),
+  }));
+  const options = { config, hooks, sessionExtras: { schema, resolve } };
+  const module = createAuthModule(options);
+  const engine = createAuthEngine(options);
+  function context(headers: HeadersInit) {
+    const request = new Request(ISSUER, { headers });
+    return { request, headers: request.headers, requestId: undefined, locals: undefined, logger: noopAuthLogger };
+  }
   app.route(BASE_PATH, module.router);
   app.get('/claims', async c => {
     await module.verifyBearerJwt(c);
     return c.json({ features: c.get('kamaalAuthFeatures') ?? [] });
   });
   app.get('/private', module.requireSessionMiddleware, module.requireSessionMiddleware, c => {
+    expect(module.getSession(c).user.preview).toBe(featureIsEnabled(c, 'earlyAccess'));
     return c.json({ enabled: featureIsEnabled(c, 'earlyAccess') });
   });
   const payload = validSignUpPayload();
@@ -39,12 +52,23 @@ it('loads private assignments with the live session for both credential types', 
   const check = async (enabled: boolean) => {
     for (const init of credentials) {
       spy.mockClear();
+      resolve.mockClear();
       const result = await app.request(ISSUER + '/private', init);
       expect(await result.json()).toEqual({ enabled });
       expect(spy.mock.calls.filter(([sql]) => !sql.includes('"jwks"'))).toHaveLength(1);
+      expect(resolve).toHaveBeenCalledTimes(1);
+      spy.mockClear();
       const session = await app.request(ISSUER + BASE_PATH + '/session', init);
       expect(session.status).toBe(200);
-      expect(await session.text()).not.toMatch(/enabledFeatures|earlyAccess/);
+      const raw = await session.text();
+      expect(raw).not.toMatch(/enabledFeatures|earlyAccess/);
+      expect(JSON.parse(raw)).toMatchObject({ user: { preview: enabled } });
+      expect(await engine.resolveSession(context(init.headers))).toMatchObject({
+        ok: true,
+        value: { user: { preview: enabled } },
+      });
+      expect(resolve).toHaveBeenCalledTimes(3);
+      expect(spy.mock.calls.filter(([sql]) => !sql.includes('"jwks"'))).toHaveLength(2);
     }
   };
   await check(false);
@@ -54,6 +78,37 @@ it('loads private assignments with the live session for both credential types', 
     enabledFeatures: JSON.stringify([body.featureId]),
   });
   await check(true);
+  const forceRefresh = () =>
+    db.prepare('UPDATE session SET expiresAt = ?').run(new Date(Date.now() + 3600000).toISOString());
+  forceRefresh();
+  expect(await (await app.request(ISSUER + BASE_PATH + '/session', credentials[0])).json()).toMatchObject({
+    user: { preview: true },
+  });
+  forceRefresh();
+  expect(
+    await engine.resolveSession(context({ authorization: 'Bearer ' + response.headers.get('set-session-token') })),
+  ).toMatchObject({ ok: true, value: { user: { preview: true } } });
+  expect(spy.mock.calls.filter(([sql]) => /update "session"/i.test(sql))).toHaveLength(2);
+  const input = { email: payload.email, password: payload.password };
+  const getSession = vi.spyOn(hooks, 'getSession');
+  const handler = vi.spyOn(auth, 'handler');
+  resolve.mockClear();
+  spy.mockClear();
+  const login = await app.request(ISSUER + BASE_PATH + '/sign-in/email', jsonInit(input));
+  expect(await login.json()).toMatchObject({ user: { preview: true } });
+  expect(await engine.signIn(context({}), input)).toMatchObject({
+    ok: true,
+    value: { body: { user: { preview: true } } },
+  });
+  expect(spy.mock.calls.filter(([sql]) => /select .*from "session"/i.test(sql))).toHaveLength(2);
+  expect(getSession).not.toHaveBeenCalled();
+  expect(handler.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual([
+    BASE_PATH + '/sign-in/email',
+    BASE_PATH + '/token',
+    BASE_PATH + '/sign-in/email',
+    BASE_PATH + '/token',
+  ]);
+  expect(resolve).toHaveBeenCalledTimes(2);
   const other = await app.request(ISSUER + BASE_PATH + '/sign-up/email', jsonInit(validSignUpPayload()));
   const results = await Promise.all(
     [response, other].map(async signup => {

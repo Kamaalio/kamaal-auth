@@ -86,6 +86,8 @@ selects local keys in legacy tests.
 
 Use `payloadSchemas` when your sign-in or sign-up hook accepts fields beyond the built-in email/password payloads. `sessionExtras` adds app-owned fields to session and authenticated responses while preserving their schema in generated OpenAPI. The schema output is inferred on the user returned by `resolveSession`, `sessionResponse`, `signIn`, and completed `signUp` calls. Supply the resolver whenever you specify a concrete extras schema.
 
+`resolve(context, { userId, enabledFeatures })` receives a request-local `ReadonlySet<string>` from the successful authentication hook, `getSession`, or live `validateVerifiedSession` result. Return `enabledFeatures` alongside the user and credentials in custom authentication hooks. Omitted assignments and JWTs without live validation yield an empty set. Feature IDs stay private unless your resolver returns them. Existing resolvers that only use `userId` continue to work.
+
 ## Exports
 
 The primary exports are `createAuthEngine`, `defineAuthHooks`, `authHookSuccess`, `authHookFailure`, `resolveSession`, credential-header helpers, OpenAPI schema builders, and the auth constants/types. `@kamaalio/kamaal-auth-core/testing` provides an in-memory auth implementation for adapter tests.

@@ -28,7 +28,7 @@ import { type BaseUser, type AuthSchemas, buildAuthSchemas } from './schemas/res
 import {
   type AuthSessionResponse,
   type SessionResolverOptions,
-  resolveSession,
+  resolveSessionWithFeatures,
   verifyBearerJwt,
   type VerifiedBearerJwtClaims,
 } from './session.js';
@@ -74,7 +74,7 @@ export interface SessionExtras<TExtrasSchema extends SessionExtrasSchema = Sessi
   /** Return type is pinned to `schema`, so the two cannot drift apart. */
   resolve: (
     c: AuthHookContext<TLocals>,
-    args: { userId: string },
+    args: { userId: string; enabledFeatures: ReadonlySet<string> },
   ) => Promise<StandardSchemaV1.InferOutput<TExtrasSchema>>;
 }
 
@@ -250,13 +250,17 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
   async function withExtras(
     c: AuthHookContext<TLocals>,
     user: AuthSessionResponse['user'],
+    enabledFeatures: ReadonlySet<string> | undefined,
   ): Promise<AuthSessionResponse['user']> {
     const sessionExtras = options.sessionExtras;
     if (sessionExtras == null) {
       return user;
     }
 
-    const extras = await sessionExtras.resolve(c, { userId: user.id });
+    const extras = await sessionExtras.resolve(c, {
+      userId: user.id,
+      enabledFeatures: enabledFeatures ?? new Set<string>(),
+    });
 
     checkExtras(extras);
     const parsed = await sessionExtras.schema['~standard'].validate(extras);
@@ -301,7 +305,10 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
       ok: true,
       value: {
         status: args.status,
-        body: { token: credentials.sessionToken, user: await withExtras(c, mapUser(user)) },
+        body: {
+          token: credentials.sessionToken,
+          user: await withExtras(c, mapUser(user), result.value.enabledFeatures),
+        },
         headers: buildCredentialHeaders(credentials),
       },
     };
@@ -323,9 +330,9 @@ export function createAuthEngine<TUser extends AuthUser, TExtrasSchema extends S
 
     async resolveSession(c) {
       return outcomeOf(async () => {
-        const session = await resolveSession(c, resolverOptions);
+        const { response: session, enabledFeatures } = await resolveSessionWithFeatures(c, resolverOptions);
 
-        return { ...session, user: await withExtras(c, session.user) };
+        return { ...session, user: await withExtras(c, session.user, enabledFeatures) };
       });
     },
 

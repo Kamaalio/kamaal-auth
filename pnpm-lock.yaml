@@ -187,8 +187,8 @@ catalogs:
       specifier: ^0.0.5
       version: 0.0.5
     '@kamaalio/better-auth-features':
-      specifier: ^0.2.0
-      version: 0.2.0
+      specifier: ^0.3.0
+      version: 0.3.0
     '@kamaalio/hono-standard-openapi':
       specifier: ^0.9.0
       version: 0.9.0
@@ -268,7 +268,7 @@ importers:
     dependencies:
       '@kamaalio/better-auth-features':
         specifier: 'catalog:'
-        version: 0.2.0(better-auth@1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))
+        version: 0.3.0(better-auth@1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))
       '@kamaalio/kamaal-auth-core':
         specifier: workspace:*
         version: link:../core
@@ -464,8 +464,8 @@ packages:
   '@kamaal111/oxlint-plugin-anti-slop@0.0.5':
     resolution: {integrity: sha512-IRBiDRvXQilyF2rUe4YcSqwhVyOuf0/7H8cpJzyumogcUXu9bU2lENIToHpahnQBtZBkF/PcKOvJaKAwEiAjvg==}
 
-  '@kamaalio/better-auth-features@0.2.0':
-    resolution: {integrity: sha512-HoGSYSWBNz/OSZpG8dfJ4xcBTu2lsWW3EaWG/vxeAAGCmEwOI69unUCVOgqU5DSbxjpWuOJHtClamYQZLFQq7A==}
+  '@kamaalio/better-auth-features@0.3.0':
+    resolution: {integrity: sha512-yCyF3CxYCsPLFLXWX+hMj4Lgw4F2KK+AioBvT2MG9Z8EwqVmy5cnvcBla3/kSf8k/hXa+kvmeZHl3DrbXWETmQ==}
     peerDependencies:
       better-auth: ^1.7.31
 
@@ -1513,7 +1513,7 @@ snapshots:
     dependencies:
       '@oxlint/plugins': 1.78.0
 
-  '@kamaalio/better-auth-features@0.2.0(better-auth@1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))':
+  '@kamaalio/better-auth-features@0.3.0(better-auth@1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))':
     dependencies:
       better-auth: 1.7.31(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
       zod: 4.6.7

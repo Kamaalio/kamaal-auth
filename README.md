@@ -162,6 +162,10 @@ sessionExtras: {
 extraRoutes: (router, deps) => router.openapi(preferencesRoute(deps.schemas.SessionResponseSchema), handler),
 ```
 
+The same resolver works in the standalone engine and Hono. For example, with a boolean
+`preview` field in your schema, use `resolve: async (_, { enabledFeatures }) => ({ preview: enabledFeatures.has('earlyAccess') })`.
+Only values you return are added to the user. Missing assignments produce an empty set.
+
 Both `deps.schemas.SessionResponseSchema` and `deps.schemas.AuthResponseSchema` implement Standard Schema
 and include the configured user fields.
 
